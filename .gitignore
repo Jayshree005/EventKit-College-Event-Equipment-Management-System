@@ -1,0 +1,25 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django local database & secrets
+db.sqlite3
+db.sqlite3-journal
+.env
+
+# Collected static files & generated reports
+staticfiles/
+report*.txt
+report*.csv
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
