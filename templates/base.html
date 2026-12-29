@@ -1,0 +1,205 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}EventKit — College Event Equipment Management{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="app-shell">
+        <!-- Mobile backdrop overlay -->
+        <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+            <div class="sidebar-brand">
+                <a href="{% url 'dashboard' %}" class="brand-link">
+                    <span class="brand-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                            <path d="M16 2v4"></path>
+                            <path d="M8 2v4"></path>
+                            <path d="M3 10h18"></path>
+                            <path d="m9 15 2 2 4-4"></path>
+                        </svg>
+                    </span>
+                    <span class="brand-text">
+                        <strong>EventKit</strong>
+                        <small>Equipment Manager</small>
+                    </span>
+                </a>
+                <button
+                    type="button"
+                    class="sidebar-close-btn"
+                    id="sidebarCloseBtn"
+                    aria-label="Close navigation menu"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="nav-group-label">Overview</p>
+                <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+
+                <p class="nav-group-label">Management</p>
+                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Equipment Inventory (Milestone 5)" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                        <path d="m3.3 7 8.7 5 8.7-5"></path>
+                        <path d="M12 22V12"></path>
+                    </svg>
+                    <span class="nav-label">Equipment</span>
+                    <span class="soon-badge">Soon</span>
+                </button>
+
+                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Societies Management (Milestone 4)" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span class="nav-label">Societies</span>
+                    <span class="soon-badge">Soon</span>
+                </button>
+
+                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Borrowing Requests (Milestone 6)" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <span class="nav-label">Requests</span>
+                    <span class="soon-badge">Soon</span>
+                </button>
+
+                <p class="nav-group-label">Tracking</p>
+                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Overdue Equipment (Milestone 8)" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span class="nav-label">Overdue</span>
+                    <span class="soon-badge">Soon</span>
+                </button>
+
+                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Borrowing History (Milestone 8)" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                        <path d="M12 7v5l4 2"></path>
+                    </svg>
+                    <span class="nav-label">History</span>
+                    <span class="soon-badge">Soon</span>
+                </button>
+
+                <p class="nav-group-label">System</p>
+                <button type="button" class="nav-item nav-upcoming" data-coming-soon="CSV Report Command (Milestone 10)" aria-disabled="true">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                    </svg>
+                    <span class="nav-label">Reports</span>
+                    <span class="soon-badge">Soon</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="milestone-chip">Milestone 2 of 10</span>
+                <p class="sidebar-note">Future modules are marked <strong>Soon</strong> and will be enabled in upcoming milestones.</p>
+            </div>
+        </aside>
+
+        <!-- Main Column -->
+        <div class="main-wrapper">
+            <!-- Top Header / Navbar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button
+                        type="button"
+                        class="menu-toggle-btn"
+                        id="menuToggleBtn"
+                        aria-label="Open navigation menu"
+                        aria-controls="sidebar"
+                        aria-expanded="false"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                    <div class="topbar-heading">
+                        <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+                        <p class="page-subtitle">{% block page_subtitle %}College Event Equipment Management System{% endblock %}</p>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    {% if today %}
+                        <span class="date-pill" title="Current local date">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            {{ today|date:"d M Y" }}
+                        </span>
+                    {% endif %}
+                    <div class="user-pill" title="User login will be added in Milestone 3">
+                        <span class="user-avatar" aria-hidden="true">EK</span>
+                        <span class="user-meta">
+                            <strong>Preview Mode</strong>
+                            <small>Auth in Milestone 3</small>
+                        </span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard / Page Content -->
+            <main class="content-area" id="main-content">
+                {% if messages %}
+                    <div class="messages-stack" role="status" aria-live="polite">
+                        {% for message in messages %}
+                            <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Footer -->
+            <footer class="site-footer">
+                <p><strong>EventKit</strong> &copy; <span id="currentYear">{% now "Y" %}</span> &middot; College Event Equipment Management System</p>
+                <p class="footer-meta">Django 6.1 &middot; Milestone 2 Layout Preview (no database records yet)</p>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Accessible toast notification for Coming Soon links -->
+    <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+    <script src="{% static 'js/app.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

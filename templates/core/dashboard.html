@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — EventKit{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Overview of college event equipment inventory &amp; borrowing activity{% endblock %}
+
+{% block content %}
+<!-- Placeholder Preview Notice -->
+<section class="preview-banner" aria-label="Preview notice">
+    <span class="preview-banner-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+    </span>
+    <div>
+        <strong>Layout Preview — No Live Database Data Yet</strong>
+        <p>
+            All five statistic cards display a blank placeholder (<strong>—</strong>) until database models are connected.
+            Entries in the activity table below are <strong>demonstration-only</strong> and are not real college records.
+        </p>
+    </div>
+</section>
+
+<!-- Summary Statistic Cards -->
+<section class="section" aria-labelledby="statsHeading">
+    <div class="section-header">
+        <h2 class="section-title" id="statsHeading">Inventory Summary</h2>
+        <span class="section-tag">Placeholders Only</span>
+    </div>
+
+    <div class="stats-grid">
+        {% for card in summary_cards %}
+            <article class="stat-card stat-card--{{ card.accent }}">
+                <div class="stat-card-top">
+                    <span class="stat-label">{{ card.label }}</span>
+                    <span class="stat-icon" aria-hidden="true">
+                        {% if card.key == 'total' %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                                <path d="m3.3 7 8.7 5 8.7-5"></path>
+                                <path d="M12 22V12"></path>
+                            </svg>
+                        {% elif card.key == 'available' %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                            </svg>
+                        {% elif card.key == 'borrowed' %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="17 1 21 5 17 9"></polyline>
+                                <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                                <polyline points="7 23 3 19 7 15"></polyline>
+                                <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                            </svg>
+                        {% elif card.key == 'pending' %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                        {% else %}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                                <line x1="12" y1="9" x2="12" y2="13"></line>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                        {% endif %}
+                    </span>
+                </div>
+                <p class="stat-value" aria-label="{{ card.label }}: placeholder value not available yet">{{ card.value }}</p>
+                <p class="stat-note">{{ card.note }}</p>
+            </article>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Recent Borrowing Activity (Demonstration-Only Table) -->
+<section class="panel" aria-labelledby="activityHeading">
+    <div class="panel-header">
+        <div>
+            <div class="title-with-badge">
+                <h2 class="section-title" id="activityHeading">Recent Borrowing Activity</h2>
+                <span class="demo-badge">Demonstration-Only Data</span>
+            </div>
+            <p class="panel-subtitle">Placeholder rows showing how borrowing records will appear once connected to SQLite.</p>
+        </div>
+
+        <div class="table-controls" aria-label="Filter demonstration activity table">
+            <label class="sr-only" for="activitySearch">Search demonstration records</label>
+            <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                    type="search"
+                    id="activitySearch"
+                    class="control-input"
+                    placeholder="Search demo rows..."
+                    autocomplete="off"
+                >
+            </div>
+
+            <label class="sr-only" for="statusFilter">Filter by status</label>
+            <select id="statusFilter" class="control-select">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending (Demo)</option>
+                <option value="approved">Approved (Demo)</option>
+                <option value="issued">Borrowed (Demo)</option>
+                <option value="overdue">Overdue (Demo)</option>
+                <option value="returned">Returned (Demo)</option>
+            </select>
+
+            <button type="button" id="resetFiltersBtn" class="btn btn-secondary">Reset</button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="activityTable">
+            <caption class="sr-only">Demonstration-only placeholder borrowing activity entries. Not real college records.</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Demo ID</th>
+                    <th scope="col">Equipment (Demo)</th>
+                    <th scope="col">Society (Demo)</th>
+                    <th scope="col">Event (Demo)</th>
+                    <th scope="col">Date Window</th>
+                    <th scope="col">Status (Demo)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in demo_activity_rows %}
+                    <tr
+                        data-status="{{ row.status }}"
+                        data-search="{{ row.ref_id|lower }} {{ row.equipment|lower }} {{ row.society|lower }} {{ row.event|lower }} {{ row.status_label|lower }}"
+                    >
+                        <td class="cell-mono">{{ row.ref_id }}</td>
+                        <td class="cell-strong">{{ row.equipment }}</td>
+                        <td>{{ row.society }}</td>
+                        <td>{{ row.event }}</td>
+                        <td class="cell-muted">{{ row.dates }}</td>
+                        <td>
+                            <span class="status-pill status-{{ row.status }}">{{ row.status_label }}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                <tr id="noMatchesRow" class="empty-row" hidden>
+                    <td colspan="6">No demonstration rows match your search or status filter. Click <strong>Reset</strong> to show all rows.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-footer">
+        <p id="activityCount" aria-live="polite">Showing {{ demo_activity_rows|length }} of {{ demo_activity_rows|length }} demonstration-only rows</p>
+        <p class="footer-note">Real borrowing history will replace this table in Milestones 6–9.</p>
+    </div>
+</section>
+{% endblock %}
