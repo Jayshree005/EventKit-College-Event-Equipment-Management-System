@@ -47,15 +47,50 @@
 
             <nav class="sidebar-nav">
                 <p class="nav-group-label">Overview</p>
-                <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                        <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                    </svg>
-                    <span class="nav-label">Dashboard</span>
-                </a>
+                {% if eventkit_role == 'Admin' %}
+                    <a href="{% url 'admin_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'admin_dashboard' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                        </svg>
+                        <span class="nav-label">Admin Dashboard</span>
+                    </a>
+                {% endif %}
+
+                {% if can_access_incharge %}
+                    <a href="{% url 'incharge_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'incharge_dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'incharge_dashboard' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9"></path>
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                        </svg>
+                        <span class="nav-label">In-charge View</span>
+                    </a>
+                {% endif %}
+
+                {% if can_access_society %}
+                    <a href="{% url 'society_dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'society_dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'society_dashboard' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                        </svg>
+                        <span class="nav-label">Society View</span>
+                    </a>
+                {% endif %}
+
+                {% if can_manage_accounts %}
+                    <p class="nav-group-label">Administration</p>
+                    <a href="{% url 'user_list' %}" class="nav-item {% if request.resolver_match.url_name == 'user_list' or request.resolver_match.url_name == 'user_create' or request.resolver_match.url_name == 'user_edit' or request.resolver_match.url_name == 'user_password_reset' %}active{% endif %}" {% if request.resolver_match.url_name == 'user_list' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <line x1="19" y1="8" x2="19" y2="14"></line>
+                            <line x1="22" y1="11" x2="16" y2="11"></line>
+                        </svg>
+                        <span class="nav-label">User Accounts</span>
+                    </a>
+                {% endif %}
 
                 <p class="nav-group-label">Management</p>
                 <button type="button" class="nav-item nav-upcoming" data-coming-soon="Equipment Inventory (Milestone 5)" aria-disabled="true">
@@ -123,8 +158,8 @@
             </nav>
 
             <div class="sidebar-footer">
-                <span class="milestone-chip">Milestone 2 of 10</span>
-                <p class="sidebar-note">Future modules are marked <strong>Soon</strong> and will be enabled in upcoming milestones.</p>
+                <span class="milestone-chip">Milestone 3 of 10</span>
+                <p class="sidebar-note">Accounts &amp; roles active. Future modules are marked <strong>Soon</strong>.</p>
             </div>
         </aside>
 
@@ -165,13 +200,21 @@
                             {{ today|date:"d M Y" }}
                         </span>
                     {% endif %}
-                    <div class="user-pill" title="User login will be added in Milestone 3">
-                        <span class="user-avatar" aria-hidden="true">EK</span>
-                        <span class="user-meta">
-                            <strong>Preview Mode</strong>
-                            <small>Auth in Milestone 3</small>
-                        </span>
-                    </div>
+                    {% if request.user.is_authenticated %}
+                        <div class="user-pill">
+                            <span class="user-avatar" aria-hidden="true">{{ request.user.username|slice:":2"|upper }}</span>
+                            <span class="user-meta">
+                                <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+                                <small>{{ eventkit_role|default:"Role pending" }}</small>
+                            </span>
+                        </div>
+                        <form method="post" action="{% url 'logout' %}" class="inline-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-primary btn-sm">Sign In</a>
+                    {% endif %}
                 </div>
             </header>
 
@@ -191,7 +234,7 @@
             <!-- Footer -->
             <footer class="site-footer">
                 <p><strong>EventKit</strong> &copy; <span id="currentYear">{% now "Y" %}</span> &middot; College Event Equipment Management System</p>
-                <p class="footer-meta">Django 6.1 &middot; Milestone 2 Layout Preview (no database records yet)</p>
+                <p class="footer-meta">Django 6.1 &middot; Milestone 3 Accounts &amp; Roles</p>
             </footer>
         </div>
     </div>

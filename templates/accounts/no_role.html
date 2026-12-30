@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+
+{% block title %}Role Not Assigned — EventKit{% endblock %}
+{% block page_title %}Account Pending Role{% endblock %}
+{% block page_subtitle %}Contact an EventKit Admin to complete account setup{% endblock %}
+
+{% block content %}
+<section class="panel status-panel" aria-labelledby="noRoleHeading">
+    <span class="status-panel-icon status-icon-amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+    </span>
+    <h2 id="noRoleHeading">No EventKit Role Assigned</h2>
+    <p>
+        You are signed in as <strong>{{ request.user.username }}</strong>, but your account is not assigned to an EventKit role group yet
+        (<em>Admin</em>, <em>Equipment In-charge</em>, or <em>Society Coordinator</em>).
+    </p>
+    <p class="cell-muted">For security, access is restricted until an Admin assigns your role.</p>
+
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary">Sign Out</button>
+    </form>
+</section>
+{% endblock %}

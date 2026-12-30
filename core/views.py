@@ -1,13 +1,14 @@
-from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
+from accounts.constants import GROUP_ADMIN, GROUP_COORDINATOR, GROUP_INCHARGE
+from accounts.permissions import role_required
+from accounts.roles import get_dashboard_url_name
 
-def dashboard_view(request):
-    """Render the EventKit dashboard home page (Milestone 2 placeholder view).
 
-    No database models are queried yet. All statistic cards use a blank
-    placeholder ('—'), and activity rows are explicitly demonstration-only.
-    """
+def _base_dashboard_context():
+    """Shared Milestone 2 placeholder cards and clearly labelled demo-only rows."""
     summary_cards = [
         {
             'key': 'total',
@@ -95,9 +96,41 @@ def dashboard_view(request):
         },
     ]
 
-    context = {
+    return {
         'today': timezone.localdate(),
         'summary_cards': summary_cards,
         'demo_activity_rows': demo_activity_rows,
     }
-    return render(request, 'core/dashboard.html', context)
+
+
+@login_required
+def dashboard_redirect_view(request):
+    """Redirect the authenticated user to the dashboard matching their role."""
+    return redirect(get_dashboard_url_name(request.user))
+
+
+@role_required(GROUP_ADMIN)
+def admin_dashboard_view(request):
+    """Admin dashboard with full system overview and role-dashboard links."""
+    context = _base_dashboard_context()
+    context['dashboard_role_label'] = 'Admin Dashboard'
+    context['dashboard_subtitle'] = 'Full system access, account management, and oversight'
+    return render(request, 'core/dashboard_admin.html', context)
+
+
+@role_required(GROUP_ADMIN, GROUP_INCHARGE)
+def incharge_dashboard_view(request):
+    """Equipment In-charge dashboard (also accessible to Admin)."""
+    context = _base_dashboard_context()
+    context['dashboard_role_label'] = 'Equipment In-charge Dashboard'
+    context['dashboard_subtitle'] = 'Inventory management, approvals, issue, and return tracking'
+    return render(request, 'core/dashboard_incharge.html', context)
+
+
+@role_required(GROUP_ADMIN, GROUP_COORDINATOR)
+def society_dashboard_view(request):
+    """Society Coordinator dashboard (also accessible to Admin)."""
+    context = _base_dashboard_context()
+    context['dashboard_role_label'] = 'Society Coordinator Dashboard'
+    context['dashboard_subtitle'] = 'Borrowing requests and history for your assigned society'
+    return render(request, 'core/dashboard_society.html', context)

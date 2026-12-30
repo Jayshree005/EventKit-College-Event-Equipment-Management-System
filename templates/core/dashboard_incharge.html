@@ -1,0 +1,13 @@
+{% extends 'core/dashboard.html' %}
+
+{% block role_panel %}
+<section class="role-banner role-banner--incharge" aria-label="Equipment In-charge workspace">
+    <div>
+        <strong>Equipment In-charge Workspace</strong>
+        <p>Manage inventory, review borrowing requests, and track equipment issue &amp; returns (enabled in Milestones 5–8).</p>
+    </div>
+    {% if eventkit_role == 'Admin' %}
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>
+    {% endif %}
+</section>
+{% endblock %}

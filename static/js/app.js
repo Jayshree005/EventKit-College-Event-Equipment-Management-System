@@ -218,3 +218,35 @@ function initActivityTableFilters() {
         });
     }
 }
+
+/**
+ * Toggle password visibility on login and Admin password reset forms.
+ */
+document.addEventListener("DOMContentLoaded", function () {
+    const toggleButtons = document.querySelectorAll("[data-toggle-password]");
+    toggleButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            const targetId = button.getAttribute("data-toggle-password");
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) {
+                return;
+            }
+            const isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            button.textContent = isHidden ? "Hide" : "Show";
+            button.setAttribute("aria-pressed", String(isHidden));
+            button.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+        });
+    });
+
+    // Confirmation dialog for sensitive POST actions (e.g. deactivate account).
+    const confirmForms = document.querySelectorAll("form[data-confirm]");
+    confirmForms.forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            const message = form.getAttribute("data-confirm");
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
+});

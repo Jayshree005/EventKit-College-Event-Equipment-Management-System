@@ -1,0 +1,13 @@
+{% extends 'core/dashboard.html' %}
+
+{% block role_panel %}
+<section class="role-banner role-banner--society" aria-label="Society Coordinator workspace">
+    <div>
+        <strong>Society Coordinator Workspace</strong>
+        <p>Submit borrowing requests and view your own society's history (society linking arrives in Milestone 4; borrowing in Milestones 6–8).</p>
+    </div>
+    {% if eventkit_role == 'Admin' %}
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>
+    {% endif %}
+</section>
+{% endblock %}

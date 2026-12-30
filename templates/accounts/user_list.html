@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}User Accounts — EventKit{% endblock %}
+{% block page_title %}User Accounts{% endblock %}
+{% block page_subtitle %}Admin-only account creation, role assignment, and access control{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="usersHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="usersHeading">Registered Accounts</h2>
+            <p class="panel-subtitle">Only Admins can create, edit, deactivate, or reset passwords for EventKit users.</p>
+        </div>
+        <a href="{% url 'user_create' %}" class="btn btn-primary">+ Create User</a>
+    </div>
+
+    <form method="get" class="filter-bar" aria-label="Filter user accounts">
+        <label class="sr-only" for="userSearchInput">Search users</label>
+        <input
+            type="search"
+            id="userSearchInput"
+            name="q"
+            value="{{ search_query }}"
+            class="form-input filter-input"
+            placeholder="Search username, name, or email..."
+        >
+
+        <label class="sr-only" for="userRoleSelect">Filter by role</label>
+        <select id="userRoleSelect" name="role" class="form-select">
+            <option value="">All Roles</option>
+            {% for role_name in role_choices %}
+                <option value="{{ role_name }}" {% if selected_role == role_name %}selected{% endif %}>{{ role_name }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if search_query or selected_role %}
+            <a href="{% url 'user_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Username</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in user_rows %}
+                    <tr>
+                        <td class="cell-mono">{{ row.user.username }}</td>
+                        <td class="cell-strong">{{ row.user.get_full_name|default:"—" }}</td>
+                        <td>{{ row.user.email|default:"—" }}</td>
+                        <td>
+                            <span class="role-badge">{{ row.role }}</span>
+                        </td>
+                        <td class="cell-muted">{{ row.user.profile.department|default:"—" }}</td>
+                        <td>
+                            {% if row.user.is_active %}
+                                <span class="status-pill status-returned">Active</span>
+                            {% else %}
+                                <span class="status-pill status-overdue">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                <a href="{% url 'user_edit' row.user.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                                <a href="{% url 'user_password_reset' row.user.pk %}" class="btn btn-sm btn-secondary">Password</a>
+                                {% if row.user.pk != request.user.pk %}
+                                    <form method="post" action="{% url 'user_toggle_active' row.user.pk %}" class="inline-form" data-confirm="Are you sure you want to {% if row.user.is_active %}deactivate{% else %}reactivate{% endif %} '{{ row.user.username }}'?">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm {% if row.user.is_active %}btn-danger-outline{% else %}btn-primary{% endif %}">
+                                            {% if row.user.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr class="empty-row">
+                        <td colspan="7">No user accounts match your current search or filter.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-footer">
+        <p>{{ user_rows|length }} account{{ user_rows|length|pluralize }} shown</p>
+        <p class="footer-note">No public self-registration is enabled.</p>
+    </div>
+</section>
+{% endblock %}

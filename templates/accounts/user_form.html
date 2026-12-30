@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_heading }} — EventKit{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+{% block page_subtitle %}{{ page_subtext }}{% endblock %}
+
+{% block content %}
+<section class="panel form-panel" aria-labelledby="userFormHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="userFormHeading">{{ page_heading }}</h2>
+            <p class="panel-subtitle">{{ page_subtext }}</p>
+        </div>
+        <a href="{% url 'user_list' %}" class="btn btn-secondary">&larr; Back to Users</a>
+    </div>
+
+    <form method="post" class="form-body" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group {% if field.field.widget.input_type == 'checkbox' %}form-group-checkbox{% endif %}">
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                        <label class="checkbox-label" for="{{ field.id_for_label }}">
+                            {{ field }}
+                            <span>{{ field.label }}</span>
+                        </label>
+                    {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                            {% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}
+                        <div class="field-help">{{ field.help_text|safe }}</div>
+                    {% endif %}
+                    {% if field.errors %}
+                        <p class="field-error">{{ field.errors|join:" " }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+            <a href="{% url 'user_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'core/dashboard.html' %}
+
+{% block role_panel %}
+<section class="role-banner role-banner--admin" aria-label="Admin quick actions">
+    <div>
+        <strong>Admin Workspace</strong>
+        <p>You have full access to account management and all three role dashboards.</p>
+    </div>
+    <div class="role-actions">
+        <a href="{% url 'user_list' %}" class="btn btn-primary btn-sm">Manage Users</a>
+        <a href="{% url 'incharge_dashboard' %}" class="btn btn-secondary btn-sm">View In-charge Dashboard</a>
+        <a href="{% url 'society_dashboard' %}" class="btn btn-secondary btn-sm">View Society Dashboard</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 
-{% block title %}Dashboard — EventKit{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
-{% block page_subtitle %}Overview of college event equipment inventory &amp; borrowing activity{% endblock %}
+{% block title %}{{ dashboard_role_label|default:"Dashboard" }} — EventKit{% endblock %}
+{% block page_title %}{{ dashboard_role_label|default:"Dashboard" }}{% endblock %}
+{% block page_subtitle %}{{ dashboard_subtitle|default:"Overview of college event equipment inventory & borrowing activity" }}{% endblock %}
 
 {% block content %}
+{% block role_panel %}{% endblock %}
 <!-- Placeholder Preview Notice -->
 <section class="preview-banner" aria-label="Preview notice">
     <span class="preview-banner-icon" aria-hidden="true">
