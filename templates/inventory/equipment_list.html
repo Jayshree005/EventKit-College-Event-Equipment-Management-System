@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block title %}Equipment Inventory — EventKit{% endblock %}
+{% block page_title %}Equipment Inventory{% endblock %}
+{% block page_subtitle %}Browse college event equipment, categories, stock counts, and general condition{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="equipmentHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="equipmentHeading">Equipment Catalog</h2>
+            <p class="panel-subtitle">
+                {% if can_manage %}
+                    Manage categories, asset codes, stock quantities, and overall condition.
+                {% else %}
+                    Showing active equipment only. Contact the Equipment In-charge or Admin for inventory updates.
+                {% endif %}
+            </p>
+        </div>
+        {% if can_manage %}
+            <div class="action-group">
+                <a href="{% url 'category_list' %}" class="btn btn-secondary btn-sm">Categories</a>
+                <a href="{% url 'equipment_create' %}" class="btn btn-primary btn-sm">+ Add Equipment</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <form method="get" class="filter-bar" aria-label="Filter equipment inventory">
+        <label class="sr-only" for="equipmentSearchInput">Search equipment</label>
+        <input
+            type="search"
+            id="equipmentSearchInput"
+            name="q"
+            value="{{ search_query }}"
+            class="form-input filter-input"
+            placeholder="Search name, asset code, or description..."
+        >
+
+        <label class="sr-only" for="equipmentCategorySelect">Filter by category</label>
+        <select id="equipmentCategorySelect" name="category" class="form-select">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>
+                    {{ cat.name }}{% if not cat.is_active %} — Inactive{% endif %}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label class="sr-only" for="equipmentConditionSelect">Filter by general condition</label>
+        <select id="equipmentConditionSelect" name="condition" class="form-select">
+            <option value="">All Conditions</option>
+            {% for value, label in condition_choices %}
+                <option value="{{ value }}" {% if selected_condition == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        {% if can_manage %}
+            <label class="sr-only" for="equipmentStatusSelect">Filter by status</label>
+            <select id="equipmentStatusSelect" name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+            </select>
+        {% endif %}
+
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if search_query or selected_category or selected_condition or selected_status %}
+            <a href="{% url 'equipment_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Asset Code</th>
+                    <th scope="col">Equipment Name</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Total Qty</th>
+                    <th scope="col">Maintenance</th>
+                    <th scope="col">Usable Qty</th>
+                    <th scope="col">General Condition</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in equipment_items %}
+                    <tr>
+                        <td class="cell-mono">{{ item.asset_code }}</td>
+                        <td class="cell-strong">
+                            <a href="{% url 'equipment_detail' item.pk %}" class="table-link">{{ item.name }}</a>
+                        </td>
+                        <td>{{ item.category.name }}</td>
+                        <td>{{ item.total_quantity }}</td>
+                        <td>{{ item.maintenance_quantity }}</td>
+                        <td class="cell-strong">{{ item.usable_quantity }}</td>
+                        <td>
+                            <span class="status-pill condition-{{ item.condition|lower }}">{{ item.get_condition_display }}</span>
+                        </td>
+                        <td>
+                            {% if item.is_active %}
+                                <span class="status-pill status-returned">Active</span>
+                            {% else %}
+                                <span class="status-pill status-overdue">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                <a href="{% url 'equipment_detail' item.pk %}" class="btn btn-sm btn-secondary">View</a>
+                                {% if can_manage %}
+                                    <a href="{% url 'equipment_edit' item.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                                    <form method="post" action="{% url 'equipment_toggle_active' item.pk %}" class="inline-form" data-confirm="Are you sure you want to {% if item.is_active %}deactivate{% else %}reactivate{% endif %} '{{ item.name }}'? The record will be preserved.">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="list">
+                                        <button type="submit" class="btn btn-sm {% if item.is_active %}btn-danger-outline{% else %}btn-primary{% endif %}">
+                                            {% if item.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr class="empty-row">
+                        <td colspan="9">
+                            {% if search_query or selected_category or selected_condition or selected_status %}
+                                No equipment records match your current search or filters.
+                            {% else %}
+                                No equipment records have been added yet.
+                                {% if can_manage %}Create a category first, then click <strong>+ Add Equipment</strong>.{% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-footer">
+        <p>{{ equipment_items|length }} equipment record{{ equipment_items|length|pluralize }} shown</p>
+        <p class="footer-note">Usable Qty = Total Qty &minus; Maintenance Qty. Condition reflects the overall record.</p>
+    </div>
+</section>
+{% endblock %}

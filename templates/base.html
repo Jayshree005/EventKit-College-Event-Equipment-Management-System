@@ -93,15 +93,16 @@
                 {% endif %}
 
                 <p class="nav-group-label">Management</p>
-                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Equipment Inventory (Milestone 5)" aria-disabled="true">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                        <path d="m3.3 7 8.7 5 8.7-5"></path>
-                        <path d="M12 22V12"></path>
-                    </svg>
-                    <span class="nav-label">Equipment</span>
-                    <span class="soon-badge">Soon</span>
-                </button>
+                {% if can_view_equipment %}
+                    <a href="{% url 'equipment_list' %}" class="nav-item {% if request.resolver_match.url_name == 'equipment_list' or request.resolver_match.url_name == 'equipment_detail' or request.resolver_match.url_name == 'equipment_create' or request.resolver_match.url_name == 'equipment_edit' or request.resolver_match.url_name == 'category_list' or request.resolver_match.url_name == 'category_create' or request.resolver_match.url_name == 'category_edit' %}active{% endif %}" {% if request.resolver_match.url_name == 'equipment_list' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                            <path d="m3.3 7 8.7 5 8.7-5"></path>
+                            <path d="M12 22V12"></path>
+                        </svg>
+                        <span class="nav-label">Equipment</span>
+                    </a>
+                {% endif %}
 
                 {% if can_view_all_societies %}
                     <a href="{% url 'society_list' %}" class="nav-item {% if request.resolver_match.url_name == 'society_list' or request.resolver_match.url_name == 'society_detail' or request.resolver_match.url_name == 'society_create' or request.resolver_match.url_name == 'society_edit' %}active{% endif %}" {% if request.resolver_match.url_name == 'society_list' %}aria-current="page"{% endif %}>
@@ -169,8 +170,8 @@
             </nav>
 
             <div class="sidebar-footer">
-                <span class="milestone-chip">Milestone 4 of 10</span>
-                <p class="sidebar-note">Society management active. Future modules are marked <strong>Soon</strong>.</p>
+                <span class="milestone-chip">Milestone 5 of 10</span>
+                <p class="sidebar-note">Equipment inventory active. Future modules are marked <strong>Soon</strong>.</p>
             </div>
         </aside>
 
@@ -245,7 +246,7 @@
             <!-- Footer -->
             <footer class="site-footer">
                 <p><strong>EventKit</strong> &copy; <span id="currentYear">{% now "Y" %}</span> &middot; College Event Equipment Management System</p>
-                <p class="footer-meta">Django 6.1 &middot; Milestone 4 Society Management</p>
+                <p class="footer-meta">Django 6.1 &middot; Milestone 5 Equipment Inventory</p>
             </footer>
         </div>
     </div>

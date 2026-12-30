@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_heading }} — EventKit{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+{% block page_subtitle %}{{ page_subtext }}{% endblock %}
+
+{% block content %}
+<section class="panel form-panel" aria-labelledby="categoryFormHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="categoryFormHeading">{{ page_heading }}</h2>
+            <p class="panel-subtitle">{{ page_subtext }}</p>
+        </div>
+        <a href="{% url 'category_list' %}" class="btn btn-secondary">&larr; Back to Categories</a>
+    </div>
+
+    <form method="post" class="form-body" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-stack">
+            {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                        {% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <p class="field-error">{{ field.errors|join:" " }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+            <a href="{% url 'category_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

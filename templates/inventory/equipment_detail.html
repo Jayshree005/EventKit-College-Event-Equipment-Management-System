@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ equipment.name }} — EventKit{% endblock %}
+{% block page_title %}{{ equipment.name }}{% endblock %}
+{% block page_subtitle %}Asset Code: {{ equipment.asset_code }}{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="equipmentDetailHeading">
+    <div class="panel-header">
+        <div>
+            <div class="title-with-badge">
+                <h2 class="section-title" id="equipmentDetailHeading">{{ equipment.name }}</h2>
+                {% if equipment.is_active %}
+                    <span class="status-pill status-returned">Active</span>
+                {% else %}
+                    <span class="status-pill status-overdue">Inactive</span>
+                {% endif %}
+            </div>
+            <p class="panel-subtitle">
+                Asset Code: <span class="cell-mono">{{ equipment.asset_code }}</span>
+                &middot; Category: <strong>{{ equipment.category.name }}</strong>
+            </p>
+        </div>
+
+        <div class="action-group">
+            <a href="{% url 'equipment_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Inventory</a>
+            {% if can_manage %}
+                <a href="{% url 'equipment_edit' equipment.pk %}" class="btn btn-primary btn-sm">Edit Equipment</a>
+                <form method="post" action="{% url 'equipment_toggle_active' equipment.pk %}" class="inline-form" data-confirm="Are you sure you want to {% if equipment.is_active %}deactivate{% else %}reactivate{% endif %} '{{ equipment.name }}'? The record will be preserved.">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="detail">
+                    <button type="submit" class="btn btn-sm {% if equipment.is_active %}btn-danger-outline{% else %}btn-primary{% endif %}">
+                        {% if equipment.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not equipment.is_active %}
+        <div class="inline-alert">
+            <div class="alert alert-warning">
+                This equipment record is currently <strong>inactive</strong> and hidden from Society Coordinators.
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">Total Quantity</span>
+            <span class="detail-value cell-strong">{{ equipment.total_quantity }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Maintenance Quantity</span>
+            <span class="detail-value">{{ equipment.maintenance_quantity }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Usable Quantity</span>
+            <span class="detail-value cell-strong">{{ equipment.usable_quantity }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">General Condition</span>
+            <span class="detail-value">
+                <span class="status-pill condition-{{ equipment.condition|lower }}">{{ equipment.get_condition_display }}</span>
+                <small class="detail-hint">Overall condition of this record (not every individual unit).</small>
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Storage Location</span>
+            <span class="detail-value">{{ equipment.storage_location|default:"Not specified" }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Category Status</span>
+            <span class="detail-value">
+                {{ equipment.category.name }}
+                {% if not equipment.category.is_active %}(Inactive){% endif %}
+            </span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Created</span>
+            <span class="detail-value">{{ equipment.created_at|date:"d M Y, H:i" }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Last Updated</span>
+            <span class="detail-value">{{ equipment.updated_at|date:"d M Y, H:i" }}</span>
+        </div>
+        <div class="detail-item detail-item-full">
+            <span class="detail-label">Description</span>
+            <span class="detail-value">{{ equipment.description|default:"No description provided." }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="borrowHistorySoonHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="borrowHistorySoonHeading">Borrowing History</h2>
+            <p class="panel-subtitle">Borrowing requests and issue/return history for this item will appear here in Milestones 6–8.</p>
+        </div>
+        <span class="section-tag">Coming Soon</span>
+    </div>
+</section>
+{% endblock %}

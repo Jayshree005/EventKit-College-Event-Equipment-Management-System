@@ -1516,3 +1516,38 @@ svg {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Milestone 5: Equipment Condition Pills & Detail Hints
+   ========================================================================== */
+
+.condition-good {
+    color: var(--green-800);
+    background: var(--green-100);
+    border: 1px solid #86efac;
+}
+
+.condition-fair {
+    color: var(--teal-600);
+    background: var(--teal-50);
+    border: 1px solid #99f6e4;
+}
+
+.condition-needs_repair {
+    color: var(--amber-700);
+    background: var(--amber-50);
+    border: 1px solid var(--amber-border);
+}
+
+.condition-damaged {
+    color: var(--red-700);
+    background: var(--red-50);
+    border: 1px solid var(--red-border);
+}
+
+.detail-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}

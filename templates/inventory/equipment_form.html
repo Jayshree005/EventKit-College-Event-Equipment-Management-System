@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_heading }} — EventKit{% endblock %}
+{% block page_title %}{{ page_heading }}{% endblock %}
+{% block page_subtitle %}{{ page_subtext }}{% endblock %}
+
+{% block content %}
+<section class="panel form-panel" aria-labelledby="equipmentFormHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="equipmentFormHeading">{{ page_heading }}</h2>
+            <p class="panel-subtitle">{{ page_subtext }}</p>
+        </div>
+        {% if is_edit %}
+            <a href="{% url 'equipment_detail' equipment.pk %}" class="btn btn-secondary">&larr; Back to Item</a>
+        {% else %}
+            <a href="{% url 'equipment_list' %}" class="btn btn-secondary">&larr; Back to Inventory</a>
+        {% endif %}
+    </div>
+
+    {% if not has_active_categories %}
+        <div class="inline-alert">
+            <div class="alert alert-warning">
+                No active categories exist yet.
+                <a href="{% url 'category_create' %}" class="table-link">Create a category first</a> before adding equipment.
+            </div>
+        </div>
+    {% endif %}
+
+    <form method="post" class="form-body" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">
+                {% for error in form.non_field_errors %}
+                    <p>{{ error }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="form-grid">
+            {% for field in form %}
+                <div class="form-group {% if field.name == 'description' %}form-group-full{% endif %}">
+                    <label class="form-label" for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                        {% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <div class="field-help">{{ field.help_text }}</div>
+                    {% endif %}
+                    {% if field.errors %}
+                        <p class="field-error">{{ field.errors|join:" " }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+            {% if is_edit %}
+                <a href="{% url 'equipment_detail' equipment.pk %}" class="btn btn-secondary">Cancel</a>
+            {% else %}
+                <a href="{% url 'equipment_list' %}" class="btn btn-secondary">Cancel</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+{% endblock %}

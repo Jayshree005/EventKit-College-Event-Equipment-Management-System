@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'core.apps.CoreConfig',
     'accounts.apps.AccountsConfig',
     'societies.apps.SocietiesConfig',
+    'inventory.apps.InventoryConfig',
 ]
 
 MIDDLEWARE = [
