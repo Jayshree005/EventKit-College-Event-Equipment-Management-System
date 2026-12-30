@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ society.name }} — EventKit{% endblock %}
+{% block page_title %}{{ society.name }}{% endblock %}
+{% block page_subtitle %}Society Code: {{ society.short_code }}{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="societyOverviewHeading">
+    <div class="panel-header">
+        <div>
+            <div class="title-with-badge">
+                <h2 class="section-title" id="societyOverviewHeading">{{ society.name }}</h2>
+                {% if society.is_active %}
+                    <span class="status-pill status-returned">Active</span>
+                {% else %}
+                    <span class="status-pill status-overdue">Inactive</span>
+                {% endif %}
+            </div>
+            <p class="panel-subtitle">Short Code: <span class="cell-mono">{{ society.short_code }}</span></p>
+        </div>
+
+        <div class="action-group">
+            {% if can_view_all_societies %}
+                <a href="{% url 'society_list' %}" class="btn btn-secondary btn-sm">&larr; All Societies</a>
+            {% else %}
+                <a href="{% url 'society_dashboard' %}" class="btn btn-secondary btn-sm">&larr; My Dashboard</a>
+            {% endif %}
+            {% if can_manage_societies %}
+                <a href="{% url 'society_edit' society.pk %}" class="btn btn-primary btn-sm">Edit Society</a>
+                <form method="post" action="{% url 'society_toggle_active' society.pk %}" class="inline-form" data-confirm="Are you sure you want to {% if society.is_active %}deactivate{% else %}reactivate{% endif %} '{{ society.name }}'? Existing coordinator links and records will be preserved.">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="detail">
+                    <button type="submit" class="btn btn-sm {% if society.is_active %}btn-danger-outline{% else %}btn-primary{% endif %}">
+                        {% if society.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not society.is_active %}
+        <div class="inline-alert">
+            <div class="alert alert-warning">
+                This society is currently <strong>inactive</strong>. Existing coordinator links and records are preserved,
+                but inactive societies cannot be newly assigned to coordinators.
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="detail-grid">
+        <div class="detail-item">
+            <span class="detail-label">Contact Email</span>
+            <span class="detail-value">{{ society.contact_email|default:"Not provided" }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Contact Phone</span>
+            <span class="detail-value">{{ society.contact_phone|default:"Not provided" }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Created</span>
+            <span class="detail-value">{{ society.created_at|date:"d M Y" }}</span>
+        </div>
+        <div class="detail-item">
+            <span class="detail-label">Last Updated</span>
+            <span class="detail-value">{{ society.updated_at|date:"d M Y" }}</span>
+        </div>
+        <div class="detail-item detail-item-full">
+            <span class="detail-label">Description</span>
+            <span class="detail-value">{{ society.description|default:"No description added." }}</span>
+        </div>
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="coordinatorsHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="coordinatorsHeading">Linked Society Coordinators</h2>
+            <p class="panel-subtitle">Multiple coordinators may belong to this society, each linked to only one society.</p>
+        </div>
+        {% if can_manage_accounts %}
+            <a href="{% url 'user_list' %}?role=Society+Coordinator" class="btn btn-secondary btn-sm">Assign in User Accounts</a>
+        {% endif %}
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Username</th>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Account Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for profile in coordinators %}
+                    <tr>
+                        <td class="cell-mono">{{ profile.user.username }}</td>
+                        <td class="cell-strong">{{ profile.user.get_full_name|default:"—" }}</td>
+                        <td>{{ profile.user.email|default:"—" }}</td>
+                        <td class="cell-muted">{{ profile.department|default:"—" }}</td>
+                        <td>
+                            {% if profile.user.is_active %}
+                                <span class="status-pill status-returned">Active</span>
+                            {% else %}
+                                <span class="status-pill status-overdue">Inactive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr class="empty-row">
+                        <td colspan="5">No Society Coordinators are currently linked to this society.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="historyPlaceholderHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="historyPlaceholderHeading">Borrowing History</h2>
+            <p class="panel-subtitle">This society's equipment borrowing records will appear here once borrowing tracking is added in Milestones 6–8.</p>
+        </div>
+        <span class="section-tag">Coming Soon</span>
+    </div>
+</section>
+{% endblock %}

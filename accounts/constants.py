@@ -14,6 +14,8 @@ ALL_ROLE_GROUPS = (
 ROLE_PERMISSION_MAP = {
     GROUP_ADMIN: (
         'manage_accounts',
+        'manage_societies',
+        'view_all_societies',
         'view_all_dashboards',
         'manage_equipment',
         'review_requests',
@@ -23,6 +25,7 @@ ROLE_PERMISSION_MAP = {
         'view_all_history',
     ),
     GROUP_INCHARGE: (
+        'view_all_societies',
         'manage_equipment',
         'review_requests',
         'issue_receive_equipment',

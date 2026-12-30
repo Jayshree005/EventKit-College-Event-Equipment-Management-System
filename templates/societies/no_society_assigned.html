@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}No Society Assigned — EventKit{% endblock %}
+{% block page_title %}My Society{% endblock %}
+{% block page_subtitle %}Society assignment required{% endblock %}
+
+{% block content %}
+<section class="panel status-panel" aria-labelledby="noSocietyHeading">
+    <span class="status-panel-icon status-icon-amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+    </span>
+    <h2 id="noSocietyHeading">No Society Assigned Yet</h2>
+    <p>
+        Your account (<strong>{{ request.user.username }}</strong>) is not linked to any society yet.
+        For security, you cannot access society records until an EventKit <strong>Admin</strong> assigns your society.
+    </p>
+    <a href="{% url 'society_dashboard' %}" class="btn btn-primary">Back to Dashboard</a>
+</section>
+{% endblock %}

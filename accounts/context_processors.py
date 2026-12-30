@@ -11,6 +11,8 @@ def role_context(request):
             'eventkit_role': None,
             'eventkit_home_url': 'login',
             'can_manage_accounts': False,
+            'can_manage_societies': False,
+            'can_view_all_societies': False,
             'can_access_incharge': False,
             'can_access_society': False,
         }
@@ -19,6 +21,8 @@ def role_context(request):
         'eventkit_role': get_user_role(user),
         'eventkit_home_url': get_dashboard_url_name(user),
         'can_manage_accounts': user.is_superuser or user.has_perm('accounts.manage_accounts'),
+        'can_manage_societies': user.is_superuser or user.has_perm('accounts.manage_societies'),
+        'can_view_all_societies': user.is_superuser or user.has_perm('accounts.view_all_societies'),
         'can_access_incharge': user_has_role(user, GROUP_ADMIN, GROUP_INCHARGE),
         'can_access_society': user_has_role(user, GROUP_ADMIN, GROUP_COORDINATOR),
     }

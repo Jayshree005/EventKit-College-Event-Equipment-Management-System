@@ -47,6 +47,7 @@
                     <th scope="col">Name</th>
                     <th scope="col">Email</th>
                     <th scope="col">Role</th>
+                    <th scope="col">Society</th>
                     <th scope="col">Department</th>
                     <th scope="col">Status</th>
                     <th scope="col">Actions</th>
@@ -60,6 +61,15 @@
                         <td>{{ row.user.email|default:"—" }}</td>
                         <td>
                             <span class="role-badge">{{ row.role }}</span>
+                        </td>
+                        <td>
+                            {% if row.user.profile.society %}
+                                <a href="{% url 'society_detail' row.user.profile.society.pk %}" class="table-link">
+                                    {{ row.user.profile.society.short_code }}
+                                </a>
+                            {% else %}
+                                <span class="cell-muted">—</span>
+                            {% endif %}
                         </td>
                         <td class="cell-muted">{{ row.user.profile.department|default:"—" }}</td>
                         <td>
@@ -86,7 +96,7 @@
                     </tr>
                 {% empty %}
                     <tr class="empty-row">
-                        <td colspan="7">No user accounts match your current search or filter.</td>
+                        <td colspan="8">No user accounts match your current search or filter.</td>
                     </tr>
                 {% endfor %}
             </tbody>

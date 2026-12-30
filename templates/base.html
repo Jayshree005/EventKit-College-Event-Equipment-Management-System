@@ -103,16 +103,27 @@
                     <span class="soon-badge">Soon</span>
                 </button>
 
-                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Societies Management (Milestone 4)" aria-disabled="true">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                    <span class="nav-label">Societies</span>
-                    <span class="soon-badge">Soon</span>
-                </button>
+                {% if can_view_all_societies %}
+                    <a href="{% url 'society_list' %}" class="nav-item {% if request.resolver_match.url_name == 'society_list' or request.resolver_match.url_name == 'society_detail' or request.resolver_match.url_name == 'society_create' or request.resolver_match.url_name == 'society_edit' %}active{% endif %}" {% if request.resolver_match.url_name == 'society_list' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span class="nav-label">Societies</span>
+                    </a>
+                {% elif can_access_society %}
+                    <a href="{% url 'my_society' %}" class="nav-item {% if request.resolver_match.url_name == 'my_society' or request.resolver_match.url_name == 'society_detail' %}active{% endif %}" {% if request.resolver_match.url_name == 'my_society' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span class="nav-label">My Society</span>
+                    </a>
+                {% endif %}
 
                 <button type="button" class="nav-item nav-upcoming" data-coming-soon="Borrowing Requests (Milestone 6)" aria-disabled="true">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -158,8 +169,8 @@
             </nav>
 
             <div class="sidebar-footer">
-                <span class="milestone-chip">Milestone 3 of 10</span>
-                <p class="sidebar-note">Accounts &amp; roles active. Future modules are marked <strong>Soon</strong>.</p>
+                <span class="milestone-chip">Milestone 4 of 10</span>
+                <p class="sidebar-note">Society management active. Future modules are marked <strong>Soon</strong>.</p>
             </div>
         </aside>
 
@@ -234,7 +245,7 @@
             <!-- Footer -->
             <footer class="site-footer">
                 <p><strong>EventKit</strong> &copy; <span id="currentYear">{% now "Y" %}</span> &middot; College Event Equipment Management System</p>
-                <p class="footer-meta">Django 6.1 &middot; Milestone 3 Accounts &amp; Roles</p>
+                <p class="footer-meta">Django 6.1 &middot; Milestone 4 Society Management</p>
             </footer>
         </div>
     </div>

@@ -52,7 +52,7 @@ def user_list_view(request):
     query = request.GET.get('q', '').strip()
     role_filter = request.GET.get('role', '').strip()
 
-    users = User.objects.select_related('profile').prefetch_related('groups').order_by('username')
+    users = User.objects.select_related('profile', 'profile__society').prefetch_related('groups').order_by('username')
 
     if query:
         users = users.filter(

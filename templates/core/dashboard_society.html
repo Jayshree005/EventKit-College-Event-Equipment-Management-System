@@ -4,10 +4,22 @@
 <section class="role-banner role-banner--society" aria-label="Society Coordinator workspace">
     <div>
         <strong>Society Coordinator Workspace</strong>
-        <p>Submit borrowing requests and view your own society's history (society linking arrives in Milestone 4; borrowing in Milestones 6–8).</p>
+        {% if assigned_society %}
+            <p>
+                Assigned Society: <strong>{{ assigned_society.name }} ({{ assigned_society.short_code }})</strong>
+                {% if not assigned_society.is_active %}&middot; <span class="text-danger">Inactive</span>{% endif %}
+            </p>
+        {% else %}
+            <p>No society assigned yet &mdash; contact an EventKit Admin to link your account.</p>
+        {% endif %}
     </div>
-    {% if eventkit_role == 'Admin' %}
-        <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>
-    {% endif %}
+    <div class="role-actions">
+        {% if assigned_society %}
+            <a href="{% url 'society_detail' assigned_society.pk %}" class="btn btn-primary btn-sm">View My Society</a>
+        {% endif %}
+        {% if eventkit_role == 'Admin' %}
+            <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>
+        {% endif %}
+    </div>
 </section>
 {% endblock %}

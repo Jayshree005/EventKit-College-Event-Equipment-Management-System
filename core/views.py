@@ -131,6 +131,8 @@ def incharge_dashboard_view(request):
 def society_dashboard_view(request):
     """Society Coordinator dashboard (also accessible to Admin)."""
     context = _base_dashboard_context()
+    profile = getattr(request.user, 'profile', None)
+    context['assigned_society'] = getattr(profile, 'society', None)
     context['dashboard_role_label'] = 'Society Coordinator Dashboard'
     context['dashboard_subtitle'] = 'Borrowing requests and history for your assigned society'
     return render(request, 'core/dashboard_society.html', context)

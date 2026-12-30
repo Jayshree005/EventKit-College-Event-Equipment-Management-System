@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Societies — EventKit{% endblock %}
+{% block page_title %}Societies{% endblock %}
+{% block page_subtitle %}Manage college societies and view linked Society Coordinators{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="societiesHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="societiesHeading">College Societies</h2>
+            <p class="panel-subtitle">Create a society first, then assign Society Coordinators to it from User Accounts.</p>
+        </div>
+        {% if can_manage_societies %}
+            <a href="{% url 'society_create' %}" class="btn btn-primary">+ Create Society</a>
+        {% endif %}
+    </div>
+
+    <form method="get" class="filter-bar" aria-label="Filter societies">
+        <label class="sr-only" for="societySearchInput">Search societies</label>
+        <input
+            type="search"
+            id="societySearchInput"
+            name="q"
+            value="{{ search_query }}"
+            class="form-input filter-input"
+            placeholder="Search name, short code, or email..."
+        >
+
+        <label class="sr-only" for="societyStatusSelect">Filter by status</label>
+        <select id="societyStatusSelect" name="status" class="form-select">
+            <option value="">All Statuses</option>
+            <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if search_query or selected_status %}
+            <a href="{% url 'society_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Code</th>
+                    <th scope="col">Society Name</th>
+                    <th scope="col">Contact Email</th>
+                    <th scope="col">Coordinators</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for society in societies %}
+                    <tr>
+                        <td class="cell-mono">{{ society.short_code }}</td>
+                        <td class="cell-strong">
+                            <a href="{% url 'society_detail' society.pk %}" class="table-link">{{ society.name }}</a>
+                        </td>
+                        <td>{{ society.contact_email|default:"—" }}</td>
+                        <td>{{ society.coordinator_count }}</td>
+                        <td>
+                            {% if society.is_active %}
+                                <span class="status-pill status-returned">Active</span>
+                            {% else %}
+                                <span class="status-pill status-overdue">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-group">
+                                <a href="{% url 'society_detail' society.pk %}" class="btn btn-sm btn-secondary">View</a>
+                                {% if can_manage_societies %}
+                                    <a href="{% url 'society_edit' society.pk %}" class="btn btn-sm btn-secondary">Edit</a>
+                                    <form method="post" action="{% url 'society_toggle_active' society.pk %}" class="inline-form" data-confirm="Are you sure you want to {% if society.is_active %}deactivate{% else %}reactivate{% endif %} '{{ society.name }}'? Existing coordinator links and records will be preserved.">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="list">
+                                        <button type="submit" class="btn btn-sm {% if society.is_active %}btn-danger-outline{% else %}btn-primary{% endif %}">
+                                            {% if society.is_active %}Deactivate{% else %}Reactivate{% endif %}
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr class="empty-row">
+                        <td colspan="6">
+                            {% if search_query or selected_status %}
+                                No societies match your search or status filter.
+                            {% else %}
+                                No societies have been created yet.
+                                {% if can_manage_societies %}Click <strong>+ Create Society</strong> to add one.{% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="panel-footer">
+        <p>{{ societies|length }} societ{{ societies|length|pluralize:"y,ies" }} shown</p>
+        <p class="footer-note">Societies are deactivated instead of deleted to preserve historical records.</p>
+    </div>
+</section>
+{% endblock %}

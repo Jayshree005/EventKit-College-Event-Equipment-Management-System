@@ -6,14 +6,25 @@ from django.contrib.auth.forms import (
     UserCreationForm,
 )
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 
-from .constants import ALL_ROLE_GROUPS, GROUP_ADMIN
+from societies.models import Society
+
+from .constants import ALL_ROLE_GROUPS, GROUP_ADMIN, GROUP_COORDINATOR
 from .models import UserProfile
 from .roles import assign_single_role, get_user_role
 
 User = get_user_model()
 
 ROLE_CHOICES = [(role, role) for role in ALL_ROLE_GROUPS]
+
+
+class SocietyChoiceField(forms.ModelChoiceField):
+    """Displays society name, short code, and inactive status clearly in dropdowns."""
+
+    def label_from_instance(self, obj):
+        suffix = ' — Inactive' if not obj.is_active else ''
+        return f'{obj.name} ({obj.short_code}){suffix}'
 
 
 def _apply_control_class(fields):
@@ -50,20 +61,41 @@ class AdminUserCreationForm(UserCreationForm):
     last_name = forms.CharField(max_length=150, required=False)
     email = forms.EmailField(required=True)
     role = forms.ChoiceField(choices=ROLE_CHOICES, required=True)
+    society = SocietyChoiceField(
+        queryset=Society.objects.none(),
+        required=False,
+        empty_label='— Select an active society —',
+        help_text='Required for Society Coordinators only. Create a society first if the list is empty.',
+    )
     phone = forms.CharField(max_length=20, required=False)
     department = forms.CharField(max_length=120, required=False)
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('username', 'first_name', 'last_name', 'email', 'role', 'phone', 'department')
+        fields = ('username', 'first_name', 'last_name', 'email', 'role', 'society', 'phone', 'department')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['society'].queryset = Society.objects.filter(is_active=True).order_by('name')
         _apply_control_class(self.fields)
         self.fields['username'].widget.attrs['placeholder'] = 'e.g. aarav.sharma'
         self.fields['email'].widget.attrs['placeholder'] = 'user@college.edu'
         self.fields['phone'].widget.attrs['placeholder'] = 'Optional contact number'
         self.fields['department'].widget.attrs['placeholder'] = 'Optional department'
+
+    def clean(self):
+        cleaned_data = super().clean()
+        role = cleaned_data.get('role')
+        society = cleaned_data.get('society')
+
+        if role == GROUP_COORDINATOR:
+            if not society:
+                self.add_error('society', 'Please select an active society for a Society Coordinator.')
+            elif not society.is_active:
+                self.add_error('society', 'Inactive societies cannot be newly assigned to coordinators.')
+        else:
+            cleaned_data['society'] = None
+        return cleaned_data
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -77,6 +109,7 @@ class AdminUserCreationForm(UserCreationForm):
         if commit:
             user.save()
             profile, _ = UserProfile.objects.get_or_create(user=user)
+            profile.society = self.cleaned_data.get('society')
             profile.phone = self.cleaned_data['phone'].strip()
             profile.department = self.cleaned_data['department'].strip()
             profile.save()
@@ -88,6 +121,12 @@ class AdminUserUpdateForm(forms.ModelForm):
     """Admin-only form to edit an existing user's details, role, and active state."""
 
     role = forms.ChoiceField(choices=ROLE_CHOICES, required=True)
+    society = SocietyChoiceField(
+        queryset=Society.objects.none(),
+        required=False,
+        empty_label='— Select an active society —',
+        help_text='Required for Society Coordinators only. Inactive societies cannot be newly assigned.',
+    )
     phone = forms.CharField(max_length=20, required=False)
     department = forms.CharField(max_length=120, required=False)
 
@@ -97,6 +136,7 @@ class AdminUserUpdateForm(forms.ModelForm):
 
     def __init__(self, *args, acting_user=None, **kwargs):
         self.acting_user = acting_user
+        self.current_society_id = None
         super().__init__(*args, **kwargs)
 
         if self.instance and self.instance.pk:
@@ -105,8 +145,20 @@ class AdminUserUpdateForm(forms.ModelForm):
                 self.fields['role'].initial = current_role
             profile = getattr(self.instance, 'profile', None)
             if profile:
+                self.current_society_id = profile.society_id
+                self.fields['society'].initial = profile.society_id
                 self.fields['phone'].initial = profile.phone
                 self.fields['department'].initial = profile.department
+
+        # Active societies always appear; keep an existing coordinator's inactive
+        # society selectable so Admin can still edit their profile details.
+        if self.current_society_id:
+            queryset = Society.objects.filter(
+                Q(is_active=True) | Q(pk=self.current_society_id)
+            ).order_by('name')
+        else:
+            queryset = Society.objects.filter(is_active=True).order_by('name')
+        self.fields['society'].queryset = queryset
 
         _apply_control_class(self.fields)
 
@@ -117,6 +169,16 @@ class AdminUserUpdateForm(forms.ModelForm):
                 raise ValidationError('You cannot deactivate your own account.')
             if not self.instance.is_superuser and cleaned_data.get('role') != GROUP_ADMIN:
                 raise ValidationError('You cannot remove your own Admin role.')
+
+        role = cleaned_data.get('role')
+        society = cleaned_data.get('society')
+        if role == GROUP_COORDINATOR:
+            if not society:
+                self.add_error('society', 'Please select an active society for a Society Coordinator.')
+            elif not society.is_active and society.pk != self.current_society_id:
+                self.add_error('society', 'Inactive societies cannot be newly assigned to coordinators.')
+        else:
+            cleaned_data['society'] = None
         return cleaned_data
 
     def save(self, commit=True):
@@ -128,6 +190,7 @@ class AdminUserUpdateForm(forms.ModelForm):
         if commit:
             user.save()
             profile, _ = UserProfile.objects.get_or_create(user=user)
+            profile.society = self.cleaned_data.get('society')
             profile.phone = self.cleaned_data['phone'].strip()
             profile.department = self.cleaned_data['department'].strip()
             profile.save()

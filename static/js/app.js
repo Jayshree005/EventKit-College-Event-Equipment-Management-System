@@ -250,3 +250,30 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 });
+
+/**
+ * UX helper on Admin Create/Edit User forms:
+ * Only show the Society dropdown when "Society Coordinator" is selected.
+ * Server-side validation in accounts/forms.py always remains authoritative.
+ */
+document.addEventListener("DOMContentLoaded", function () {
+    const roleSelect = document.getElementById("id_role");
+    const societySelect = document.getElementById("id_society");
+    if (!roleSelect || !societySelect) {
+        return;
+    }
+
+    const societyGroup = societySelect.closest(".form-group");
+    if (!societyGroup) {
+        return;
+    }
+
+    function syncSocietyField() {
+        const isCoordinator = roleSelect.value === "Society Coordinator";
+        societyGroup.hidden = !isCoordinator;
+        societySelect.required = isCoordinator;
+    }
+
+    syncSocietyField();
+    roleSelect.addEventListener("change", syncSocietyField);
+});

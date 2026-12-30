@@ -11,7 +11,7 @@ class UserProfileInline(admin.StackedInline):
     model = UserProfile
     can_delete = False
     verbose_name_plural = 'EventKit Profile'
-    fields = ('phone', 'department', 'updated_at')
+    fields = ('society', 'phone', 'department', 'updated_at')
     readonly_fields = ('updated_at',)
 
 

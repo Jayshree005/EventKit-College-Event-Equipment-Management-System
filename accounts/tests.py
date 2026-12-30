@@ -1,4 +1,3 @@
-from types import SimpleNamespace
 import re
 
 from django.contrib.auth import get_user_model
@@ -15,6 +14,7 @@ from accounts.constants import (
 from accounts.models import UserProfile
 from accounts.permissions import has_society_access
 from accounts.roles import assign_single_role, get_user_role
+from societies.models import Society
 
 User = get_user_model()
 
@@ -283,8 +283,8 @@ class AdminAccountManagementTests(AccountsTestBase):
 
 class SocietyAccessHelperTests(AccountsTestBase):
     def test_society_access_fails_closed_for_unassigned_coordinator(self):
-        society_a = SimpleNamespace(pk=1)
-        society_b = SimpleNamespace(pk=2)
+        society_a = Society.objects.create(name='Test Society Alpha', short_code='TSA')
+        society_b = Society.objects.create(name='Test Society Beta', short_code='TSB')
 
         admin_u = self.create_role_user('soc_admin', role=GROUP_ADMIN)
         incharge_u = self.create_role_user('soc_incharge', role=GROUP_INCHARGE)
@@ -298,7 +298,8 @@ class SocietyAccessHelperTests(AccountsTestBase):
         self.assertFalse(has_society_access(coord_u, society_a))
         self.assertFalse(has_society_access(coord_u, None))
 
-        # When a society_id is linked (simulated until Milestone 4 FK exists), enforce match.
-        coord_u.profile.society_id = 1
+        # Assigned Society Coordinator may access ONLY their own society.
+        coord_u.profile.society = society_a
+        coord_u.profile.save(update_fields=['society'])
         self.assertTrue(has_society_access(coord_u, society_a))
         self.assertFalse(has_society_access(coord_u, society_b))
