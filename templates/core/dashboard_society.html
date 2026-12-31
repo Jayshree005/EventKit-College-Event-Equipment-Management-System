@@ -16,6 +16,8 @@
     <div class="role-actions">
         {% if assigned_society %}
             <a href="{% url 'society_detail' assigned_society.pk %}" class="btn btn-primary btn-sm">View My Society</a>
+            <a href="{% url 'borrowing_request_create' %}" class="btn btn-primary btn-sm">New Request</a>
+            <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary btn-sm">My Requests</a>
         {% endif %}
         {% if eventkit_role == 'Admin' %}
             <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>

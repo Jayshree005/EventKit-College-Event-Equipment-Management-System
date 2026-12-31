@@ -204,3 +204,64 @@ class AdminPasswordResetForm(SetPasswordForm):
     def __init__(self, user, *args, **kwargs):
         super().__init__(user, *args, **kwargs)
         _apply_control_class(self.fields)
+
+
+class PublicCoordinatorSignupForm(UserCreationForm):
+    """Creates an inactive, unassigned coordinator account pending Admin approval."""
+
+    first_name = forms.CharField(max_length=150)
+    last_name = forms.CharField(max_length=150)
+    email = forms.EmailField()
+    department = forms.CharField(max_length=120, required=False)
+    phone = forms.CharField(max_length=20, required=False)
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = (
+            'username',
+            'first_name',
+            'last_name',
+            'email',
+            'department',
+            'phone',
+        )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _apply_control_class(self.fields)
+        self.fields['username'].widget.attrs['autocomplete'] = 'username'
+        self.fields['password1'].widget.attrs['autocomplete'] = 'new-password'
+        self.fields['password2'].widget.attrs['autocomplete'] = 'new-password'
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError('An account with this email already exists.')
+        return email
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.first_name = self.cleaned_data['first_name'].strip()
+        user.last_name = self.cleaned_data['last_name'].strip()
+        user.email = self.cleaned_data['email']
+        user.is_active = False
+        user.is_staff = False
+        user.is_superuser = False
+        if commit:
+            user.save()
+            profile = user.profile
+            profile.phone = self.cleaned_data['phone'].strip()
+            profile.department = self.cleaned_data['department'].strip()
+            profile.registration_status = 'PENDING'
+            profile.requested_society = None
+            profile.society = None
+            profile.save()
+        return user
+
+
+class CoordinatorApprovalForm(forms.Form):
+    society = SocietyChoiceField(
+        queryset=Society.objects.filter(is_active=True).order_by('name'),
+        required=True,
+        empty_label='— Assign an active society —',
+    )

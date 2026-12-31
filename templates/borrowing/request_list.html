@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Borrowing Requests — EventKit{% endblock %}
+{% block page_title %}Borrowing Requests{% endblock %}
+{% block page_subtitle %}Create and track equipment borrowing requests{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="requestListHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="requestListHeading">Request List</h2>
+            <p class="panel-subtitle">
+                {% if eventkit_role == 'Society Coordinator' %}Requests for your assigned society{% else %}Requests across EventKit{% endif %}
+            </p>
+        </div>
+        <div class="action-group">
+            {% if can_submit_requests %}
+                <a href="{% url 'borrowing_request_create' %}" class="btn btn-primary btn-sm">New Request</a>
+            {% endif %}
+            {% if can_review_requests %}
+                <a href="{% url 'borrowing_request_review_queue' %}" class="btn btn-secondary btn-sm">Review Queue</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="get" class="filter-bar" role="search">
+        <div class="form-group">
+            <label class="form-label" for="requestSearch">Search</label>
+            <input id="requestSearch" class="form-input" type="search" name="q" value="{{ search_query }}" placeholder="Event, society, equipment, or asset code">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="requestStatus">Status</label>
+            <select id="requestStatus" class="form-select" name="status">
+                <option value="">All statuses</option>
+                {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Apply</button>
+            <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <caption class="sr-only">Borrowing request records</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Request</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Society</th>
+                    <th scope="col">Equipment</th>
+                    <th scope="col">Dates</th>
+                    <th scope="col">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for borrowing_request in borrowing_requests %}
+                <tr>
+                    <td><a class="table-link cell-mono" href="{% url 'borrowing_request_detail' borrowing_request.pk %}">REQ-{{ borrowing_request.pk }}</a></td>
+                    <td class="cell-strong">{{ borrowing_request.event_name }}</td>
+                    <td>{{ borrowing_request.society.name }}</td>
+                    <td>
+                        {% for item in borrowing_request.items.all %}
+                            <div>{{ item.equipment.name }} &times; {{ item.quantity }}</div>
+                        {% empty %}
+                            <span class="cell-muted">No items</span>
+                        {% endfor %}
+                    </td>
+                    <td class="cell-muted">{{ borrowing_request.needed_from|date:"d M Y" }} &ndash; {{ borrowing_request.needed_until|date:"d M Y" }}</td>
+                    <td><span class="status-pill status-{{ borrowing_request.status|lower }}">{{ borrowing_request.get_status_display }}</span></td>
+                </tr>
+                {% empty %}
+                <tr class="empty-row"><td colspan="6">No borrowing requests match this view.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -7,7 +7,83 @@ document.addEventListener("DOMContentLoaded", function () {
     initMobileSidebar();
     initComingSoonLinks();
     initActivityTableFilters();
+    initBorrowingItemRows();
 });
+
+/**
+ * Add/remove equipment rows on the borrowing request form.
+ * Updates inline-formset names and TOTAL_FORMS without trusting browser-side state.
+ */
+function initBorrowingItemRows() {
+    const container = document.getElementById("borrowingItemRows");
+    const addButton = document.getElementById("addBorrowingItem");
+    if (!container || !addButton) {
+        return;
+    }
+
+    const totalForms = document.querySelector(
+        'input[name$="-TOTAL_FORMS"]'
+    );
+
+    function renumberRows() {
+        const rows = Array.from(container.querySelectorAll("[data-borrowing-row]"));
+        rows.forEach(function (row, index) {
+            row.querySelectorAll("input, select, textarea, label").forEach(function (field) {
+                if (field.name) {
+                    field.name = field.name.replace(/-\d+-/, "-" + index + "-");
+                }
+                if (field.id) {
+                    field.id = field.id.replace(/_\d+_/, "_" + index + "_");
+                }
+                if (field.htmlFor) {
+                    field.htmlFor = field.htmlFor.replace(/_\d+_/, "_" + index + "_");
+                }
+            });
+        });
+        if (totalForms) {
+            totalForms.value = String(rows.length);
+        }
+    }
+
+    addButton.addEventListener("click", function () {
+        const rows = container.querySelectorAll("[data-borrowing-row]");
+        const templateRow = rows[0];
+        if (!templateRow) {
+            return;
+        }
+        const clone = templateRow.cloneNode(true);
+        clone.querySelectorAll("input").forEach(function (input) {
+            if (input.type !== "hidden") {
+                input.value = "";
+            }
+        });
+        clone.querySelectorAll("select").forEach(function (select) {
+            select.selectedIndex = 0;
+        });
+        clone.querySelectorAll(".form-error").forEach(function (error) {
+            error.remove();
+        });
+        container.appendChild(clone);
+        renumberRows();
+    });
+
+    container.addEventListener("click", function (event) {
+        const removeButton = event.target.closest(".remove-borrowing-row");
+        if (!removeButton) {
+            return;
+        }
+        const rows = container.querySelectorAll("[data-borrowing-row]");
+        if (rows.length <= 1) {
+            const row = removeButton.closest("[data-borrowing-row]");
+            row.querySelectorAll("input:not([type='hidden']), select, textarea").forEach(function (field) {
+                field.value = "";
+            });
+        } else {
+            removeButton.closest("[data-borrowing-row]").remove();
+        }
+        renumberRows();
+    });
+}
 
 /**
  * Keyboard-accessible off-canvas sidebar for tablet and mobile screens.

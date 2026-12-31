@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Overdue Equipment — EventKit{% endblock %}
+{% block page_title %}Overdue Equipment{% endblock %}
+{% block page_subtitle %}Issued units past their expected return date{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>Request</th><th>Society</th><th>Event</th><th>Due Date</th><th>Overdue Days</th><th>Outstanding</th></tr></thead>
+            <tbody>
+            {% for row in overdue_rows %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'borrowing_request_detail' row.request.pk %}">REQ-{{ row.request.pk }}</a></td>
+                    <td>{{ row.request.society.name }}</td>
+                    <td>{{ row.request.event_name }}</td>
+                    <td>{{ row.request.needed_until|date:"d M Y" }}</td>
+                    <td>{{ row.days }}</td>
+                    <td>{{ row.outstanding }}</td>
+                </tr>
+            {% empty %}
+                <tr class="empty-row"><td colspan="6">No overdue issued equipment.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

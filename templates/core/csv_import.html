@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}CSV Import — EventKit{% endblock %}
+{% block page_title %}CSV Import{% endblock %}
+{% block page_subtitle %}Add new equipment records without overwriting existing inventory{% endblock %}
+
+{% block content %}
+<section class="panel form-panel" aria-labelledby="csvImportHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="csvImportHeading">Import an equipment CSV</h2>
+            <p class="panel-subtitle">Existing asset codes are skipped. Missing categories are created with the import.</p>
+        </div>
+        <span class="section-tag">Admin only</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="form-body">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+            <label class="form-label" for="{{ form.csv_file.id_for_label }}">{{ form.csv_file.label }}</label>
+            {{ form.csv_file }}
+            <p class="form-help">{{ form.csv_file.help_text }}</p>
+            {% for error in form.csv_file.errors %}
+                <p class="field-error">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="field-help">
+            <strong>Required columns:</strong>
+            {% for column in required_columns %}
+                <code>{{ column }}</code>{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        </div>
+        <div class="alert alert-warning" role="note">
+            This action creates new equipment. Existing records are never updated or overwritten.
+            Any import failure rolls back all equipment and category changes.
+        </div>
+        <button type="submit" class="btn btn-primary">Import New Equipment</button>
+    </form>
+</section>
+
+{% if report %}
+    <section class="section" aria-labelledby="csvImportReportHeading">
+        <div class="section-header">
+            <h2 class="section-title" id="csvImportReportHeading">Import report</h2>
+            {% if report.status == 'success' %}
+                <span class="status-pill status-returned">Completed</span>
+            {% else %}
+                <span class="status-pill status-overdue">Not imported</span>
+            {% endif %}
+        </div>
+
+        <div class="alert{% if report.status != 'success' %} alert-error{% endif %}" role="status">
+            {{ report.message }}
+        </div>
+
+        <div class="stats-grid">
+            <article class="stat-card stat-card--emerald">
+                <span class="stat-label">Created</span>
+                <p class="stat-value">{{ report.created_count }}</p>
+                <p class="stat-note">{{ report.filename }}</p>
+            </article>
+            <article class="stat-card stat-card--amber">
+                <span class="stat-label">Skipped</span>
+                <p class="stat-value">{{ report.skipped_count }}</p>
+                <p class="stat-note">Existing asset codes preserved</p>
+            </article>
+            <article class="stat-card stat-card--red">
+                <span class="stat-label">Failed</span>
+                <p class="stat-value">{{ report.failed_count }}</p>
+                <p class="stat-note">Rows not imported</p>
+            </article>
+        </div>
+        <p class="panel-subtitle">Categories created: {{ report.categories_created_count }}</p>
+
+        {% if report.file_errors %}
+            <div class="alert alert-error" role="alert">
+                <strong>File or header errors</strong>
+                <ul>
+                    {% for error in report.file_errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if report.created_rows %}
+            <section class="panel" aria-labelledby="createdRowsHeading">
+                <div class="panel-header">
+                    <h3 class="section-title" id="createdRowsHeading">Created records</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Row</th><th>Asset code</th><th>Equipment</th></tr></thead>
+                        <tbody>
+                            {% for row in report.created_rows %}
+                                <tr><td>{{ row.row_number }}</td><td>{{ row.asset_code }}</td><td>{{ row.name }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if report.skipped_rows %}
+            <section class="panel" aria-labelledby="skippedRowsHeading">
+                <div class="panel-header">
+                    <h3 class="section-title" id="skippedRowsHeading">Skipped records</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Row</th><th>Asset code</th><th>Reason</th></tr></thead>
+                        <tbody>
+                            {% for row in report.skipped_rows %}
+                                <tr><td>{{ row.row_number }}</td><td>{{ row.asset_code }}</td><td>{{ row.reason }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+
+        {% if report.failed_rows %}
+            <section class="panel" aria-labelledby="failedRowsHeading">
+                <div class="panel-header">
+                    <h3 class="section-title" id="failedRowsHeading">Failed records</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Row</th><th>Asset code</th><th>Errors</th></tr></thead>
+                        <tbody>
+                            {% for row in report.failed_rows %}
+                                <tr>
+                                    <td>{{ row.row_number }}</td>
+                                    <td>{{ row.asset_code|default:"—" }}</td>
+                                    <td><ul>{% for error in row.errors %}<li>{{ error }}</li>{% endfor %}</ul></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

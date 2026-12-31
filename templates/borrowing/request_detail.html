@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ borrowing_request.event_name }} — EventKit{% endblock %}
+{% block page_title %}{{ borrowing_request.event_name }}{% endblock %}
+{% block page_subtitle %}REQ-{{ borrowing_request.pk }} &middot; {{ borrowing_request.society.name }}{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="requestDetailHeading">
+    <div class="panel-header">
+        <div>
+            <div class="title-with-badge">
+                <h2 class="section-title" id="requestDetailHeading">Request Details</h2>
+                <span class="status-pill status-{{ borrowing_request.status|lower }}">{{ borrowing_request.get_status_display }}</span>
+            </div>
+            <p class="panel-subtitle">Submitted {{ borrowing_request.requested_at|date:"d M Y, H:i" }}</p>
+        </div>
+        <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Requests</a>
+    </div>
+
+    <div class="detail-grid">
+        <div class="detail-item"><span class="detail-label">Society</span><span class="detail-value">{{ borrowing_request.society.name }}</span></div>
+        <div class="detail-item"><span class="detail-label">Requested By</span><span class="detail-value">{{ borrowing_request.requested_by.get_full_name|default:borrowing_request.requested_by.username }}</span></div>
+        <div class="detail-item"><span class="detail-label">Start Date</span><span class="detail-value">{{ borrowing_request.needed_from|date:"d M Y" }}</span></div>
+        <div class="detail-item"><span class="detail-label">End Date</span><span class="detail-value">{{ borrowing_request.needed_until|date:"d M Y" }}</span></div>
+        <div class="detail-item detail-item-full"><span class="detail-label">Purpose</span><span class="detail-value">{{ borrowing_request.purpose|default:"No purpose provided." }}</span></div>
+        {% if borrowing_request.reviewed_by %}
+            <div class="detail-item"><span class="detail-label">Reviewed By</span><span class="detail-value">{{ borrowing_request.reviewed_by.username }}</span></div>
+            <div class="detail-item"><span class="detail-label">Reviewed At</span><span class="detail-value">{{ borrowing_request.reviewed_at|date:"d M Y, H:i" }}</span></div>
+        {% endif %}
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <caption class="sr-only">Requested and approved equipment quantities</caption>
+            <thead>
+                <tr><th scope="col">Equipment</th><th scope="col">Asset Code</th><th scope="col">Requested</th><th scope="col">Approved</th></tr>
+            </thead>
+            <tbody>
+                {% for item in borrowing_request.items.all %}
+                <tr>
+                    <td class="cell-strong">{{ item.equipment.name }}</td>
+                    <td class="cell-mono">{{ item.equipment.asset_code }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.approved_quantity|default:"Pending" }}</td>
+                </tr>
+                {% empty %}
+                <tr class="empty-row"><td colspan="4">No equipment items are attached.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if borrowing_request.rejection_reason %}
+        <div class="alert alert-danger"><strong>Rejection reason:</strong> {{ borrowing_request.rejection_reason }}</div>
+    {% endif %}
+    {% if borrowing_request.cancellation_reason %}
+        <div class="alert alert-warning"><strong>Cancellation reason:</strong> {{ borrowing_request.cancellation_reason }}</div>
+    {% endif %}
+
+    <div class="action-group">
+        {% if can_review and borrowing_request.status == 'PENDING' %}
+            <form method="post" action="{% url 'borrowing_request_approve' borrowing_request.pk %}" data-confirm="Approve this borrowing request?">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Approve</button>
+            </form>
+        {% endif %}
+        {% if can_cancel %}
+            <a href="{% url 'borrowing_request_cancel_confirm' borrowing_request.pk %}" class="btn btn-danger-outline">Cancel Request</a>
+        {% endif %}
+        {% if can_issue and borrowing_request.status == 'APPROVED' or can_issue and borrowing_request.status == 'ISSUED' or can_issue and borrowing_request.status == 'PARTIALLY_RETURNED' %}
+            <a href="#issueSection" class="btn btn-primary">Record Issue</a>
+        {% endif %}
+        {% if can_issue and borrowing_request.status == 'ISSUED' or can_issue and borrowing_request.status == 'PARTIALLY_RETURNED' %}
+            <a href="{% url 'borrowing_request_return' borrowing_request.pk %}" class="btn btn-primary">Record Return</a>
+        {% endif %}
+    </div>
+</section>
+
+{% if issue_form %}
+<section class="panel" id="issueSection" aria-labelledby="issueHeading">
+    <h2 class="section-title" id="issueHeading">Record Equipment Issue</h2>
+    {% if issue_form.quantity_fields %}
+        <form method="post" action="{% url 'borrowing_request_issue' borrowing_request.pk %}">
+            {% csrf_token %}
+            <div class="form-grid">
+                {% for field in issue_form.quantity_fields %}
+                    <div class="form-group">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ issue_form.issue_notes.id_for_label }}">Issue notes</label>
+                {{ issue_form.issue_notes }}
+            </div>
+            <button type="submit" class="btn btn-primary">Record Issue</button>
+        </form>
+    {% else %}
+        <p>All approved equipment quantities have already been issued.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if can_review and borrowing_request.status == 'PENDING' %}
+<section class="panel" aria-labelledby="rejectHeading">
+    <h2 class="section-title" id="rejectHeading">Reject Request</h2>
+    <form method="post" action="{% url 'borrowing_request_reject' borrowing_request.pk %}">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label" for="rejectionReason">Rejection reason</label>
+            <textarea id="rejectionReason" name="rejection_reason" class="form-textarea" rows="3" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-danger-outline">Reject Request</button>
+    </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}New Borrowing Request — EventKit{% endblock %}
+{% block page_title %}New Borrowing Request{% endblock %}
+{% block page_subtitle %}{{ society.name }} ({{ society.short_code }}){% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="requestFormHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="requestFormHeading">Request Equipment</h2>
+            <p class="panel-subtitle">Borrowing requests may cover up to 14 calendar days.</p>
+        </div>
+        <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary btn-sm">&larr; Back to Requests</a>
+    </div>
+
+    {% if form.non_field_errors or formset.non_form_errors %}
+        <div class="alert alert-danger" role="alert">
+            {{ form.non_field_errors }}
+            {{ formset.non_form_errors }}
+        </div>
+    {% endif %}
+
+    <form method="post" id="borrowingRequestForm" novalidate>
+        {% csrf_token %}
+        <div class="form-grid">
+            <div class="form-group form-group-full">
+                <label class="form-label" for="{{ form.event_name.id_for_label }}">Event name</label>
+                {{ form.event_name }}
+                {% for error in form.event_name.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.needed_from.id_for_label }}">Start date</label>
+                {{ form.needed_from }}
+                {% for error in form.needed_from.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="{{ form.needed_until.id_for_label }}">End date</label>
+                {{ form.needed_until }}
+                {% for error in form.needed_until.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="form-group form-group-full">
+                <label class="form-label" for="{{ form.purpose.id_for_label }}">Purpose</label>
+                {{ form.purpose }}
+                {% for error in form.purpose.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+        </div>
+
+        {{ formset.management_form }}
+        <div class="section-header borrowing-items-header">
+            <h3 class="section-title">Equipment Items</h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="addBorrowingItem">Add Equipment</button>
+        </div>
+
+        <div id="borrowingItemRows">
+            {% for item_form in formset.forms %}
+                <div class="borrowing-item-row" data-borrowing-row>
+                    {% for hidden in item_form.hidden_fields %}{{ hidden }}{% endfor %}
+                    <div class="form-group">
+                        <label class="form-label" for="{{ item_form.equipment.id_for_label }}">Equipment</label>
+                        {{ item_form.equipment }}
+                        {% for error in item_form.equipment.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="{{ item_form.quantity.id_for_label }}">Quantity</label>
+                        {{ item_form.quantity }}
+                        {% for error in item_form.quantity.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-danger-outline btn-sm remove-borrowing-row">Remove</button>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Submit Request</button>
+            <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

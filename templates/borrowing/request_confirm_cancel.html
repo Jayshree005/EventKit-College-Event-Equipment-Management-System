@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Cancel Borrowing Request — EventKit{% endblock %}
+{% block page_title %}Cancel Borrowing Request{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="cancelHeading">
+    <h2 class="section-title" id="cancelHeading">Confirm Cancellation</h2>
+    <p>Cancel <strong>REQ-{{ borrowing_request.pk }} — {{ borrowing_request.event_name }}</strong>? This releases the request's stock reservation.</p>
+    <form method="post" action="{% url 'borrowing_request_cancel' borrowing_request.pk %}" data-confirm="Cancel this borrowing request?">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label" for="cancellationReason">Cancellation reason</label>
+            <textarea id="cancellationReason" name="cancellation_reason" class="form-textarea" rows="3"></textarea>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-danger-outline">Cancel Request</button>
+            <a href="{% url 'borrowing_request_detail' borrowing_request.pk %}" class="btn btn-secondary">Keep Request</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

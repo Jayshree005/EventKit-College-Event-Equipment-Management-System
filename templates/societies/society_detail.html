@@ -118,13 +118,13 @@
     </div>
 </section>
 
-<section class="panel" aria-labelledby="historyPlaceholderHeading">
+<section class="panel" aria-labelledby="societyHistoryHeading">
     <div class="panel-header">
         <div>
-            <h2 class="section-title" id="historyPlaceholderHeading">Borrowing History</h2>
-            <p class="panel-subtitle">This society's equipment borrowing records will appear here once borrowing tracking is added in Milestones 6–8.</p>
+            <h2 class="section-title" id="societyHistoryHeading">Borrowing History</h2>
+            <p class="panel-subtitle">View this society's equipment borrowing records.</p>
         </div>
-        <span class="section-tag">Coming Soon</span>
+        <a href="{% url 'borrowing_request_list' %}?society={{ society.pk }}" class="btn btn-secondary btn-sm">View Requests</a>
     </div>
 </section>
 {% endblock %}

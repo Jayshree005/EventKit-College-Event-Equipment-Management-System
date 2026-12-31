@@ -1,0 +1,92 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventKit — College Event Equipment Management</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="public-body">
+    <header class="public-nav">
+        <a class="public-brand" href="{% url 'landing' %}" aria-label="EventKit home">
+            <span class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"></path></svg>
+            </span>
+            <span><strong>EventKit</strong><small>Equipment Manager</small></span>
+        </a>
+        <nav aria-label="Public navigation">
+            <a href="#features">Features</a>
+            <a href="#workflow">How It Works</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+        </nav>
+        <div class="public-actions">
+            <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Log In</a>
+            <a href="{% url 'signup' %}" class="btn btn-primary btn-sm">Sign Up</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div>
+                <span class="hero-eyebrow">College event equipment, organized</span>
+                <h1>Plan events with confidence. Borrow equipment responsibly.</h1>
+                <p>EventKit gives college societies, equipment administrators and coordinators one transparent workflow for inventory, requests, approvals, issuance and returns.</p>
+                <div class="hero-actions">
+                    <a href="{% url 'signup' %}" class="btn btn-primary">Create Coordinator Account</a>
+                    <a href="{% url 'login' %}" class="btn btn-secondary">Sign In</a>
+                </div>
+            </div>
+            <div class="hero-card" aria-label="Equipment borrowing overview">
+                <div class="hero-card-header"><strong>Borrowing Workflow</strong><span>Live status</span></div>
+                <div class="workflow-preview">
+                    <span class="status-pill status-pending">Pending</span><span>&rarr;</span>
+                    <span class="status-pill status-approved">Approved</span><span>&rarr;</span>
+                    <span class="status-pill status-issued">Issued</span><span>&rarr;</span>
+                    <span class="status-pill status-returned">Returned</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="public-section" id="features">
+            <div class="public-section-heading"><span>Capabilities</span><h2>One place for every equipment request</h2></div>
+            <div class="feature-grid">
+                <article><strong>Inventory Control</strong><p>Organize categories and equipment quantities, conditions and storage locations.</p></article>
+                <article><strong>Society Requests</strong><p>Submit date-based requests with multiple equipment items and quantities.</p></article>
+                <article><strong>Approval &amp; Review</strong><p>Review availability, approve or reject requests and preserve audit records.</p></article>
+                <article><strong>Issue &amp; Returns</strong><p>Track issued quantities, partial returns, conditions and outstanding units.</p></article>
+                <article><strong>Overdue Tracking</strong><p>See due dates and outstanding quantities through a clear role dashboard.</p></article>
+                <article><strong>CSV Validation</strong><p>Validate field-collected equipment data without creating fake records.</p></article>
+            </div>
+        </section>
+
+        <section class="public-section public-section-alt" id="workflow">
+            <div class="public-section-heading"><span>How it works</span><h2>A transparent borrowing lifecycle</h2></div>
+            <ol class="workflow-grid">
+                <li><b>1</b><strong>Discover equipment</strong><p>Society coordinators review active inventory and availability.</p></li>
+                <li><b>2</b><strong>Submit a request</strong><p>Choose dates and multiple equipment items for an event.</p></li>
+                <li><b>3</b><strong>Get reviewed</strong><p>Administrators approve or reject the request based on stock.</p></li>
+                <li><b>4</b><strong>Issue and return</strong><p>Authorized staff record quantities and return conditions.</p></li>
+            </ol>
+        </section>
+
+        <section class="public-section" id="about">
+            <div class="public-section-heading"><span>About EventKit</span><h2>Built for clear responsibility</h2></div>
+            <p class="public-copy">EventKit separates public information, coordinator access, equipment administration and system oversight. It preserves history and prevents coordinators from viewing another society's private request records.</p>
+        </section>
+
+        <section class="public-section public-contact" id="contact">
+            <div><span>Need access?</span><h2>Ask a college Administrator to approve your coordinator account.</h2></div>
+            <a href="{% url 'signup' %}" class="btn btn-primary">Sign Up</a>
+        </section>
+    </main>
+
+    <footer class="public-footer">
+        <strong>EventKit</strong>
+        <nav aria-label="Footer navigation"><a href="#features">Features</a><a href="#workflow">Workflow</a><a href="{% url 'login' %}">Log In</a></nav>
+        <p>&copy; {% now "Y" %} EventKit</p>
+    </footer>
+    <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

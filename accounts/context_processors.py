@@ -17,6 +17,9 @@ def role_context(request):
             'can_view_equipment': False,
             'can_access_incharge': False,
             'can_access_society': False,
+            'can_submit_requests': False,
+            'can_review_requests': False,
+            'can_manage_accounts': False,
         }
 
     return {
@@ -29,4 +32,6 @@ def role_context(request):
         'can_view_equipment': user_has_role(user, GROUP_ADMIN, GROUP_INCHARGE, GROUP_COORDINATOR),
         'can_access_incharge': user_has_role(user, GROUP_ADMIN, GROUP_INCHARGE),
         'can_access_society': user_has_role(user, GROUP_ADMIN, GROUP_COORDINATOR),
+        'can_submit_requests': user.is_superuser or user.has_perm('accounts.submit_requests'),
+        'can_review_requests': user.is_superuser or user.has_perm('accounts.review_requests'),
     }

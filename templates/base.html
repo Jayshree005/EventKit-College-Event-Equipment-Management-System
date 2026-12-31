@@ -90,6 +90,9 @@
                         </svg>
                         <span class="nav-label">User Accounts</span>
                     </a>
+                    <a href="{% url 'pending_registrations' %}" class="nav-item {% if request.resolver_match.url_name == 'pending_registrations' or request.resolver_match.url_name == 'approve_registration' %}active{% endif %}">
+                        <span class="nav-label">Pending Registrations</span>
+                    </a>
                 {% endif %}
 
                 <p class="nav-group-label">Management</p>
@@ -126,7 +129,7 @@
                     </a>
                 {% endif %}
 
-                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Borrowing Requests (Milestone 6)" aria-disabled="true">
+                <a href="{% url 'borrowing_request_list' %}" class="nav-item {% if request.resolver_match.url_name == 'borrowing_request_list' or request.resolver_match.url_name == 'borrowing_request_create' or request.resolver_match.url_name == 'borrowing_request_detail' or request.resolver_match.url_name == 'borrowing_request_review_queue' or request.resolver_match.url_name == 'borrowing_request_cancel_confirm' %}active{% endif %}" {% if request.resolver_match.url_name == 'borrowing_request_list' %}aria-current="page"{% endif %}>
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                         <polyline points="14 2 14 8 20 8"></polyline>
@@ -134,44 +137,51 @@
                         <line x1="16" y1="17" x2="8" y2="17"></line>
                     </svg>
                     <span class="nav-label">Requests</span>
-                    <span class="soon-badge">Soon</span>
-                </button>
+                </a>
 
                 <p class="nav-group-label">Tracking</p>
-                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Overdue Equipment (Milestone 8)" aria-disabled="true">
+                <a href="{% url 'borrowing_overdue' %}" class="nav-item {% if request.resolver_match.url_name == 'borrowing_overdue' %}active{% endif %}">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10"></circle>
                         <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
                     <span class="nav-label">Overdue</span>
-                    <span class="soon-badge">Soon</span>
-                </button>
+                </a>
 
-                <button type="button" class="nav-item nav-upcoming" data-coming-soon="Borrowing History (Milestone 8)" aria-disabled="true">
+                <a href="{% url 'borrowing_history' %}" class="nav-item {% if request.resolver_match.url_name == 'borrowing_history' %}active{% endif %}">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
                         <path d="M3 3v5h5"></path>
                         <path d="M12 7v5l4 2"></path>
                     </svg>
                     <span class="nav-label">History</span>
-                    <span class="soon-badge">Soon</span>
-                </button>
+                </a>
 
-                <p class="nav-group-label">System</p>
-                <button type="button" class="nav-item nav-upcoming" data-coming-soon="CSV Report Command (Milestone 10)" aria-disabled="true">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="18" y1="20" x2="18" y2="10"></line>
-                        <line x1="12" y1="20" x2="12" y2="4"></line>
-                        <line x1="6" y1="20" x2="6" y2="14"></line>
-                    </svg>
-                    <span class="nav-label">Reports</span>
-                    <span class="soon-badge">Soon</span>
-                </button>
+                {% if eventkit_role == 'Admin' %}
+                    <p class="nav-group-label">System</p>
+                    <a href="{% url 'csv_validation' %}" class="nav-item {% if request.resolver_match.url_name == 'csv_validation' %}active{% endif %}" {% if request.resolver_match.url_name == 'csv_validation' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="8" y1="13" x2="16" y2="13"></line>
+                            <line x1="8" y1="17" x2="16" y2="17"></line>
+                        </svg>
+                        <span class="nav-label">CSV Validation</span>
+                    </a>
+                    <a href="{% url 'csv_import' %}" class="nav-item {% if request.resolver_match.url_name == 'csv_import' %}active{% endif %}" {% if request.resolver_match.url_name == 'csv_import' %}aria-current="page"{% endif %}>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 3v12"></path>
+                            <path d="m7 10 5 5 5-5"></path>
+                            <path d="M5 21h14"></path>
+                        </svg>
+                        <span class="nav-label">CSV Import</span>
+                    </a>
+                {% endif %}
             </nav>
 
             <div class="sidebar-footer">
-                <span class="milestone-chip">Milestone 5 of 10</span>
-                <p class="sidebar-note">Equipment inventory active. Future modules are marked <strong>Soon</strong>.</p>
+                <span class="milestone-chip">Milestone 6 of 10</span>
+                <p class="sidebar-note">Borrowing, issue, return, history and overdue tracking are active.</p>
             </div>
         </aside>
 
@@ -246,7 +256,7 @@
             <!-- Footer -->
             <footer class="site-footer">
                 <p><strong>EventKit</strong> &copy; <span id="currentYear">{% now "Y" %}</span> &middot; College Event Equipment Management System</p>
-                <p class="footer-meta">Django 6.1 &middot; Milestone 5 Equipment Inventory</p>
+                <p class="footer-meta">Django 6.1 &middot; EventKit Full Application</p>
             </footer>
         </div>
     </div>

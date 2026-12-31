@@ -2,20 +2,23 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .constants import ALL_ROLE_GROUPS
+from .constants import ALL_ROLE_GROUPS, GROUP_COORDINATOR
 from .forms import (
     AdminPasswordResetForm,
     AdminUserCreationForm,
     AdminUserUpdateForm,
+    CoordinatorApprovalForm,
     EventKitLoginForm,
+    PublicCoordinatorSignupForm,
 )
 from .permissions import eventkit_permission_required
-from .roles import get_dashboard_url_name, get_user_role
+from .roles import assign_single_role, get_dashboard_url_name, get_user_role
 
 User = get_user_model()
 
@@ -35,6 +38,99 @@ class EventKitLogoutView(LogoutView):
     """POST-only logout view (Django enforces POST to prevent logout CSRF)."""
 
     http_method_names = ['post', 'options']
+
+
+def public_signup_view(request):
+    """Create a pending, inactive Society Coordinator account."""
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+    if request.method == 'POST':
+        form = PublicCoordinatorSignupForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(
+                request,
+                'Registration submitted. An Administrator must approve and assign your society.',
+            )
+            return redirect('login')
+    else:
+        form = PublicCoordinatorSignupForm()
+    return render(request, 'accounts/signup.html', {'form': form})
+
+
+@eventkit_permission_required('manage_accounts')
+def pending_registration_list_view(request):
+    users = User.objects.select_related('profile').filter(
+        profile__registration_status='PENDING'
+    ).order_by('-date_joined')
+    return render(
+        request,
+        'accounts/pending_registrations.html',
+        {'pending_users': users},
+    )
+
+
+@eventkit_permission_required('manage_accounts')
+def coordinator_registration_approve_view(request, user_id):
+    target = get_object_or_404(
+        User.objects.select_related('profile'),
+        pk=user_id,
+    )
+    profile = target.profile
+    if profile.registration_status != 'PENDING':
+        messages.error(request, 'This registration is no longer pending.')
+        return redirect('pending_registrations')
+
+    if request.method == 'POST':
+        form = CoordinatorApprovalForm(request.POST)
+        if form.is_valid():
+            society = form.cleaned_data['society']
+            with transaction.atomic():
+                profile.society = society
+                profile.registration_status = 'APPROVED'
+                profile.requested_society = None
+                profile.save(
+                    update_fields=[
+                        'society',
+                        'registration_status',
+                        'requested_society',
+                        'updated_at',
+                    ]
+                )
+                target.is_active = True
+                target.save(update_fields=['is_active'])
+                assign_single_role(target, GROUP_COORDINATOR)
+            messages.success(
+                request,
+                f"Registration '{target.username}' approved as a coordinator.",
+            )
+            return redirect('pending_registrations')
+    else:
+        form = CoordinatorApprovalForm()
+    return render(
+        request,
+        'accounts/approve_registration.html',
+        {'target': target, 'form': form},
+    )
+
+
+@require_POST
+@eventkit_permission_required('manage_accounts')
+def coordinator_registration_reject_view(request, user_id):
+    target = get_object_or_404(
+        User.objects.select_related('profile'),
+        pk=user_id,
+    )
+    profile = target.profile
+    if profile.registration_status != 'PENDING':
+        messages.error(request, 'This registration is no longer pending.')
+        return redirect('pending_registrations')
+    profile.registration_status = 'REJECTED'
+    profile.save(update_fields=['registration_status', 'updated_at'])
+    target.is_active = False
+    target.save(update_fields=['is_active'])
+    messages.success(request, f"Registration '{target.username}' rejected.")
+    return redirect('pending_registrations')
 
 
 @login_required

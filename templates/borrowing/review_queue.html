@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Borrowing Review Queue — EventKit{% endblock %}
+{% block page_title %}Borrowing Review Queue{% endblock %}
+{% block page_subtitle %}Pending requests awaiting availability review{% endblock %}
+
+{% block content %}
+<section class="panel" aria-labelledby="reviewQueueHeading">
+    <div class="panel-header">
+        <div><h2 class="section-title" id="reviewQueueHeading">Pending Requests</h2></div>
+        <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary btn-sm">All Requests</a>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <caption class="sr-only">Pending borrowing requests</caption>
+            <thead>
+                <tr><th scope="col">Request</th><th scope="col">Society</th><th scope="col">Event</th><th scope="col">Equipment / Availability</th><th scope="col">Dates</th><th scope="col">Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for borrowing_request in borrowing_requests %}
+                <tr>
+                    <td><a class="table-link cell-mono" href="{% url 'borrowing_request_detail' borrowing_request.pk %}">REQ-{{ borrowing_request.pk }}</a></td>
+                    <td>{{ borrowing_request.society.name }}</td>
+                    <td class="cell-strong">{{ borrowing_request.event_name }}</td>
+                    <td>
+                        {% for equipment_availability in availability_by_request.items %}
+                            {% if equipment_availability.0 == borrowing_request.pk %}
+                                {% for item in equipment_availability.1 %}
+                                    <div>{{ item.equipment.name }}: requested {{ item.requested }}, available {{ item.available }}</div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td class="cell-muted">{{ borrowing_request.needed_from|date:"d M Y" }} &ndash; {{ borrowing_request.needed_until|date:"d M Y" }}</td>
+                    <td><a href="{% url 'borrowing_request_detail' borrowing_request.pk %}" class="btn btn-primary btn-sm">Review</a></td>
+                </tr>
+                {% empty %}
+                <tr class="empty-row"><td colspan="6">No pending borrowing requests.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

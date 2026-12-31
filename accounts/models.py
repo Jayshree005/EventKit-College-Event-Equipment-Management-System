@@ -19,6 +19,22 @@ class UserProfile(models.Model):
     )
     phone = models.CharField(max_length=20, blank=True)
     department = models.CharField(max_length=120, blank=True)
+    registration_status = models.CharField(
+        max_length=20,
+        choices=[
+            ('PENDING', 'Pending Approval'),
+            ('APPROVED', 'Approved'),
+            ('REJECTED', 'Rejected'),
+        ],
+        default='APPROVED',
+    )
+    requested_society = models.ForeignKey(
+        'societies.Society',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='registration_requests',
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

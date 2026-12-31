@@ -72,7 +72,10 @@
         </form>
 
         <p class="auth-note">
-            Accounts are created by the college <strong>Admin</strong> only. There is no public self-registration.
+            Public coordinator sign-up is pending approval. <a href="{% url 'signup' %}"><strong>Create an account</strong></a>
+        </p>
+        <p class="auth-note">
+            <a href="{% url 'password_reset' %}"><strong>Forgot your password?</strong></a>
         </p>
     </main>
 

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Record Returns — EventKit{% endblock %}
+{% block page_title %}Record Equipment Returns{% endblock %}
+{% block page_subtitle %}REQ-{{ borrowing_request.pk }} · {{ borrowing_request.event_name }}{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>Issue Record</th><th>Equipment</th><th>Issued</th><th>Returned</th><th>Outstanding</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for issue in borrowing_request.equipment_issues.all %}
+                {% with returned=0 %}
+                    {% for return_record in issue.equipment_returns.all %}
+                        {% if forloop.first %}{% endif %}
+                    {% endfor %}
+                {% endwith %}
+                <tr>
+                    <td class="cell-mono">ISSUE-{{ issue.pk }}</td>
+                    <td>{{ issue.request_item.equipment.name }}</td>
+                    <td>{{ issue.quantity }}</td>
+                    <td>
+                        {% for return_record in issue.equipment_returns.all %}
+                            {{ return_record.quantity }}{% if not forloop.last %} + {% endif %}
+                        {% empty %}0{% endfor %}
+                    </td>
+                    <td>
+                        {% for issue_outstanding in outstanding_by_issue.items %}
+                            {% if issue_outstanding.0 == issue.pk %}{{ issue_outstanding.1 }}{% endif %}
+                        {% endfor %}
+                    </td>
+                    <td>
+                        <form method="post" class="form-grid">
+                            {% csrf_token %}
+                            <input type="hidden" name="issue_id" value="{{ issue.pk }}">
+                            <input class="form-input" type="number" min="1" name="return_quantity" required>
+                            <select class="form-select" name="return_condition">
+                                <option value="GOOD">Good</option>
+                                <option value="FAIR">Fair</option>
+                                <option value="DAMAGED">Damaged</option>
+                                <option value="LOST">Lost</option>
+                            </select>
+                            <input class="form-input" type="text" name="return_notes" placeholder="Optional notes">
+                            <button type="submit" class="btn btn-primary btn-sm">Record</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr class="empty-row"><td colspan="6">No issue records exist.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coordinator Sign Up — EventKit</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body class="auth-body">
+<main class="auth-card auth-card-wide" aria-labelledby="signupHeading">
+    <div class="auth-brand"><div><h1 class="auth-title" id="signupHeading">Create coordinator account</h1><p class="auth-subtitle">Your account will remain inactive until an Administrator approves it and assigns a society.</p></div></div>
+    {% if form.non_field_errors %}<div class="alert alert-error">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    <form method="post" class="form-stack">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<p class="form-help">{{ field.help_text }}</p>{% endif %}
+                {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-block">Submit for Approval</button>
+    </form>
+    <p class="auth-note">Already have an account? <a href="{% url 'login' %}"><strong>Sign in</strong></a></p>
+</main>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

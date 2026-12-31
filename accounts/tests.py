@@ -75,8 +75,52 @@ class AuthenticationTests(AccountsTestBase):
             self.assertRedirects(response, f"{reverse('login')}?next={url}")
 
     def test_no_public_self_registration_routes(self):
-        for path in ('/accounts/register/', '/accounts/signup/', '/register/', '/signup/'):
+        for path in ('/accounts/register/', '/register/'):
             self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertEqual(self.client.get(reverse('signup')).status_code, 200)
+
+    def test_public_signup_creates_inactive_pending_coordinator(self):
+        response = self.client.post(reverse('signup'), {
+            'username': 'pending_coord',
+            'first_name': 'Pending',
+            'last_name': 'Coordinator',
+            'email': 'pending@example.edu',
+            'department': 'Student Affairs',
+            'phone': '',
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+        self.assertRedirects(response, reverse('login'))
+        user = User.objects.get(username='pending_coord')
+        self.assertFalse(user.is_active)
+        self.assertIsNone(user.profile.society)
+        self.assertEqual(user.profile.registration_status, 'PENDING')
+        self.assertEqual(get_user_role(user), None)
+
+    def test_admin_approves_pending_registration_and_assigns_society(self):
+        society = Society.objects.create(name='Pending Society', short_code='PEND')
+        self.client.post(reverse('signup'), {
+            'username': 'approve_me',
+            'first_name': 'Approve',
+            'last_name': 'Me',
+            'email': 'approve@example.edu',
+            'department': '',
+            'phone': '',
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+        target = User.objects.get(username='approve_me')
+        admin = self.create_role_user('signup_admin', role=GROUP_ADMIN)
+        self.client.force_login(admin)
+        response = self.client.post(
+            reverse('approve_registration', args=[target.pk]),
+            {'society': society.pk},
+        )
+        self.assertRedirects(response, reverse('pending_registrations'))
+        target.refresh_from_db()
+        self.assertTrue(target.is_active)
+        self.assertEqual(get_user_role(target), GROUP_COORDINATOR)
+        self.assertEqual(target.profile.society, society)
 
     def test_login_redirects_each_role_to_correct_dashboard(self):
         cases = [
@@ -157,14 +201,16 @@ class RoleAccessControlTests(AccountsTestBase):
         for denied in ('admin_dashboard', 'incharge_dashboard', 'society_dashboard', 'user_list'):
             self.assertEqual(self.client.get(reverse(denied)).status_code, 403)
 
-    def test_dashboards_preserve_blank_placeholders_and_demo_badge(self):
+    def test_dashboards_show_real_zero_or_numeric_summary_data(self):
         self.client.force_login(self.admin_user)
         for url_name in ('admin_dashboard', 'incharge_dashboard', 'society_dashboard'):
             response = self.client.get(reverse(url_name))
             html = response.content.decode('utf-8')
             stat_values = re.findall(r'<p class="stat-value"[^>]*>(.*?)</p>', html, re.S)
-            self.assertEqual(stat_values, ['—', '—', '—', '—', '—'])
-            self.assertIn('Demonstration-Only Data', html)
+            self.assertGreaterEqual(len(stat_values), 5)
+            for value in stat_values:
+                self.assertTrue(value.strip().isdigit())
+            self.assertIn('Live Data', html)
 
 
 class AdminAccountManagementTests(AccountsTestBase):

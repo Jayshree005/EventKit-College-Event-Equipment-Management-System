@@ -1,22 +1,44 @@
-# Python virtual environment
+# Python virtual environments
 .venv/
 venv/
 env/
+ENV/
+virtualenv/
 
 # Python cache files
 __pycache__/
-*.py[cod]
+*.pyc
+*.pyo
+*.pyd
 *$py.class
 
-# Django local database & secrets
-db.sqlite3
-db.sqlite3-journal
+# Environment files
 .env
+.env.*
+!.env.example
 
-# Collected static files & generated reports
+# Local SQLite databases and sidecar files
+*.sqlite3
+*.sqlite
+*.db
+*.sqlite3-journal
+*.sqlite-journal
+*.sqlite3-wal
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite-shm
+*.sqlite3.bak
+*.sqlite.bak
+*.db.bak
+*.sqlite3.backup
+*.sqlite.backup
+*.db.backup
+
+# Private inventory dataset
+/eventkit_college_fest_sample_equipment (1).csv
+
+# Collected static files
 staticfiles/
-report*.txt
-report*.csv
 
 # OS / editor files
 .DS_Store

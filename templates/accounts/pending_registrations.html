@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Pending Registrations — EventKit{% endblock %}
+{% block page_title %}Pending Coordinator Registrations{% endblock %}
+{% block page_subtitle %}Approve accounts and assign an active society{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>Account</th><th>Name</th><th>Email</th><th>Department</th><th>Actions</th></tr></thead>
+            <tbody>
+            {% for pending_user in pending_users %}
+                <tr>
+                    <td class="cell-mono">{{ pending_user.username }}</td>
+                    <td>{{ pending_user.get_full_name|default:pending_user.username }}</td>
+                    <td>{{ pending_user.email }}</td>
+                    <td>{{ pending_user.profile.department|default:"Not specified" }}</td>
+                    <td>
+                        <a class="btn btn-primary btn-sm" href="{% url 'approve_registration' pending_user.pk %}">Approve &amp; Assign</a>
+                        <form method="post" action="{% url 'reject_registration' pending_user.pk %}" class="inline-form" data-confirm="Reject this coordinator registration?">
+                            {% csrf_token %}<button class="btn btn-danger-outline btn-sm" type="submit">Reject</button>
+                        </form>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr class="empty-row"><td colspan="5">No pending coordinator registrations.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

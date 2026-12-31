@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Borrowing History — EventKit{% endblock %}
+{% block page_title %}Borrowing History{% endblock %}
+{% block page_subtitle %}Complete request status history{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>Request</th><th>Society</th><th>Event</th><th>Dates</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for borrowing_request in borrowing_requests %}
+                <tr>
+                    <td><a class="table-link" href="{% url 'borrowing_request_detail' borrowing_request.pk %}">REQ-{{ borrowing_request.pk }}</a></td>
+                    <td>{{ borrowing_request.society.name }}</td>
+                    <td>{{ borrowing_request.event_name }}</td>
+                    <td>{{ borrowing_request.needed_from|date:"d M Y" }} – {{ borrowing_request.needed_until|date:"d M Y" }}</td>
+                    <td><span class="status-pill status-{{ borrowing_request.status|lower }}">{{ borrowing_request.get_status_display }}</span></td>
+                </tr>
+            {% empty %}
+                <tr class="empty-row"><td colspan="5">No borrowing history is available.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

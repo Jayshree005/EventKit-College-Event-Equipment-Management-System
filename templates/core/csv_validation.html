@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}CSV Validation — EventKit{% endblock %}
+{% block page_title %}CSV Validation{% endblock %}
+{% block page_subtitle %}Check equipment data without importing or changing records{% endblock %}
+
+{% block content %}
+<section class="panel form-panel" aria-labelledby="csvUploadHeading">
+    <div class="panel-header">
+        <div>
+            <h2 class="section-title" id="csvUploadHeading">Validate an equipment CSV</h2>
+            <p class="panel-subtitle">Validation only — no database records are created or changed.</p>
+        </div>
+        <span class="section-tag">Admin only</span>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="form-body">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-group">
+            <label class="form-label" for="{{ form.csv_file.id_for_label }}">{{ form.csv_file.label }}</label>
+            {{ form.csv_file }}
+            <p class="form-help">{{ form.csv_file.help_text }}</p>
+            {% for error in form.csv_file.errors %}
+                <p class="field-error">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="field-help">
+            <strong>Required columns:</strong>
+            {% for column in required_columns %}
+                <code>{{ column }}</code>{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary">Validate CSV</button>
+    </form>
+</section>
+
+{% if report %}
+    <section class="section" aria-labelledby="csvReportHeading">
+        <div class="section-header">
+            <h2 class="section-title" id="csvReportHeading">Validation report</h2>
+            {% if report.file_errors or report.invalid_rows %}
+                <span class="status-pill status-overdue">Issues found</span>
+            {% else %}
+                <span class="status-pill status-returned">All rows valid</span>
+            {% endif %}
+        </div>
+
+        <div class="stats-grid">
+            <article class="stat-card stat-card--emerald">
+                <span class="stat-label">Total rows</span>
+                <p class="stat-value">{{ report.total_rows }}</p>
+                <p class="stat-note">{{ report.filename }}</p>
+            </article>
+            <article class="stat-card stat-card--green">
+                <span class="stat-label">Valid rows</span>
+                <p class="stat-value">{{ report.valid_rows }}</p>
+                <p class="stat-note">Ready based on validation</p>
+            </article>
+            <article class="stat-card stat-card--red">
+                <span class="stat-label">Invalid rows</span>
+                <p class="stat-value">{{ report.invalid_rows }}</p>
+                <p class="stat-note">Require correction</p>
+            </article>
+        </div>
+
+        {% if report.file_errors %}
+            <div class="alert alert-error" role="alert">
+                <strong>File or header errors</strong>
+                <ul>
+                    {% for error in report.file_errors %}<li>{{ error }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <section class="panel" aria-labelledby="csvRowsHeading">
+            <div class="panel-header">
+                <div>
+                    <h3 class="section-title" id="csvRowsHeading">Row details</h3>
+                    <p class="panel-subtitle">Rows are numbered as they appear in the CSV, including the header as row 1.</p>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <caption class="sr-only">CSV row validation results</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Row</th>
+                            <th scope="col">Asset code</th>
+                            <th scope="col">Result</th>
+                            <th scope="col">Errors</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report.rows %}
+                            <tr>
+                                <td class="cell-mono">{{ row.row_number }}</td>
+                                <td>{{ row.asset_code|default:"—" }}</td>
+                                <td>
+                                    {% if row.errors %}
+                                        <span class="status-pill status-overdue">Invalid</span>
+                                    {% else %}
+                                        <span class="status-pill status-returned">Valid</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row.errors %}
+                                        <ul>
+                                            {% for error in row.errors %}<li>{{ error }}</li>{% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr class="empty-row"><td colspan="4">No data rows were found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+{% endif %}
+{% endblock %}

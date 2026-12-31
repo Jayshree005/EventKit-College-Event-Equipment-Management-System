@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Approve Registration — EventKit{% endblock %}
+{% block page_title %}Approve Coordinator Registration{% endblock %}
+{% block content %}
+<section class="panel">
+    <p>Approve <strong>{{ target.username }}</strong> and assign their society.</p>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label class="form-label" for="{{ form.society.id_for_label }}">Society</label>
+            {{ form.society }}
+            {% for error in form.society.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Approve Coordinator</button>
+            <a href="{% url 'pending_registrations' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

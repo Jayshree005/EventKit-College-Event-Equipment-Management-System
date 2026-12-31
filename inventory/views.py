@@ -78,12 +78,31 @@ def equipment_detail_view(request, equipment_id):
     if not equipment.is_active and not can_manage:
         raise PermissionDenied('You do not have permission to view inactive equipment.')
 
+    from borrowing.services import get_available_quantity
+    from django.utils import timezone
+
+    today = timezone.localdate()
+    available_quantity = get_available_quantity(
+        equipment,
+        today,
+        today,
+    )
+
     return render(
         request,
         'inventory/equipment_detail.html',
         {
             'equipment': equipment,
             'can_manage': can_manage,
+            'available_quantity': available_quantity,
+            'can_submit_requests': (
+                request.user.is_superuser
+                or request.user.has_perm('accounts.submit_requests')
+            ),
+            'can_submit_requests': (
+                request.user.is_superuser
+                or request.user.has_perm('accounts.submit_requests')
+            ),
         },
     )
 

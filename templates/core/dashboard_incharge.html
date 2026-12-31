@@ -10,4 +10,8 @@
         <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Admin Dashboard</a>
     {% endif %}
 </section>
+<div class="action-group" style="margin-top: 1rem;">
+    <a href="{% url 'borrowing_request_review_queue' %}" class="btn btn-primary btn-sm">Review Pending Requests</a>
+    <a href="{% url 'borrowing_request_list' %}" class="btn btn-secondary btn-sm">View All Requests</a>
+</div>
 {% endblock %}
