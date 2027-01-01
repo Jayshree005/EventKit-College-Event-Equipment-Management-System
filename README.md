@@ -305,4 +305,4 @@ Place approved screenshots in `docs/screenshots/`.
 
 ## Screen recording
 
-Screen-recording link: `[Add final recording URL here]`
+Screen-recording link: `[https://drive.google.com/file/d/1f9n71aiP9VtTiuPTwntBfM5xiVD7YQ5B/view?usp=drive_link]`
