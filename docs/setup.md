@@ -14,6 +14,12 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
+Create the initial Admin for a new database with `python manage.py createsuperuser`.
+Afterwards, an authorized Admin can create additional Admin accounts from
+**User Accounts → Create User**; these accounts do not go through the public
+Coordinator approval workflow. Public signups remain pending and inactive until an
+Admin assigns a society and approves the Coordinator registration.
+
 ## Migration status
 
 Do not apply migrations to an existing database until the migration set is reviewed.

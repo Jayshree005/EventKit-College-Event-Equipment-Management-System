@@ -40,6 +40,15 @@ def _apply_control_class(fields):
 class EventKitLoginForm(AuthenticationForm):
     """Styled login form using Django's built-in authentication validation."""
 
+    error_messages = {
+        **AuthenticationForm.error_messages,
+        'invalid_login': (
+            'Please enter a correct username and password. Accounts awaiting '
+            'approval or inactive cannot sign in; contact an Administrator '
+            'if you need help.'
+        ),
+    }
+
     def __init__(self, request=None, *args, **kwargs):
         super().__init__(request, *args, **kwargs)
         self.fields['username'].widget.attrs.update({

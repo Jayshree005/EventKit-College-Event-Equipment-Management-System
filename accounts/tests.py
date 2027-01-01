@@ -1,8 +1,14 @@
+import os
 import re
+from io import StringIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core import mail
+from django.core.management import call_command, CommandError
 from django.test import TestCase
+from django.test.utils import override_settings
 from django.urls import reverse
 
 from accounts.constants import (
@@ -93,9 +99,69 @@ class AuthenticationTests(AccountsTestBase):
         self.assertRedirects(response, reverse('login'))
         user = User.objects.get(username='pending_coord')
         self.assertFalse(user.is_active)
+        self.assertTrue(user.check_password('EventKit#2026!'))
         self.assertIsNone(user.profile.society)
         self.assertEqual(user.profile.registration_status, 'PENDING')
         self.assertEqual(get_user_role(user), None)
+
+    def test_public_signup_cannot_assign_privileged_role(self):
+        self.client.post(reverse('signup'), {
+            'username': 'public_admin_attempt',
+            'first_name': 'Public',
+            'last_name': 'Attempt',
+            'email': 'public-attempt@example.edu',
+            'department': '',
+            'phone': '',
+            'role': GROUP_ADMIN,
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+
+        user = User.objects.get(username='public_admin_attempt')
+        self.assertFalse(user.is_active)
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertEqual(user.profile.registration_status, 'PENDING')
+        self.assertIsNone(get_user_role(user))
+
+    def test_public_signup_rejects_invalid_email_and_duplicate_username(self):
+        existing = self.create_role_user(
+            'existing_signup_user',
+            role=GROUP_COORDINATOR,
+            email='existing@example.edu',
+        )
+        invalid_email_response = self.client.post(reverse('signup'), {
+            'username': 'invalid_email_user',
+            'first_name': 'Invalid',
+            'last_name': 'Email',
+            'email': 'not-an-email',
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+        duplicate_username_response = self.client.post(reverse('signup'), {
+            'username': existing.username,
+            'first_name': 'Duplicate',
+            'last_name': 'Username',
+            'email': 'another@example.edu',
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+        duplicate_email_response = self.client.post(reverse('signup'), {
+            'username': 'duplicate_email_user',
+            'first_name': 'Duplicate',
+            'last_name': 'Email',
+            'email': 'EXISTING@example.edu',
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+
+        self.assertEqual(invalid_email_response.status_code, 200)
+        self.assertIn('email', invalid_email_response.context['form'].errors)
+        self.assertEqual(duplicate_username_response.status_code, 200)
+        self.assertIn('username', duplicate_username_response.context['form'].errors)
+        self.assertEqual(duplicate_email_response.status_code, 200)
+        self.assertIn('email', duplicate_email_response.context['form'].errors)
+        self.assertFalse(User.objects.filter(username='invalid_email_user').exists())
 
     def test_admin_approves_pending_registration_and_assigns_society(self):
         society = Society.objects.create(name='Pending Society', short_code='PEND')
@@ -110,6 +176,13 @@ class AuthenticationTests(AccountsTestBase):
             'password2': 'EventKit#2026!',
         })
         target = User.objects.get(username='approve_me')
+        pending_login = self.client.post(reverse('login'), {
+            'username': target.username,
+            'password': 'EventKit#2026!',
+        })
+        self.assertEqual(pending_login.status_code, 200)
+        self.assertContains(pending_login, 'awaiting approval or inactive')
+
         admin = self.create_role_user('signup_admin', role=GROUP_ADMIN)
         self.client.force_login(admin)
         response = self.client.post(
@@ -121,6 +194,44 @@ class AuthenticationTests(AccountsTestBase):
         self.assertTrue(target.is_active)
         self.assertEqual(get_user_role(target), GROUP_COORDINATOR)
         self.assertEqual(target.profile.society, society)
+        self.client.logout()
+        approved_login = self.client.post(reverse('login'), {
+            'username': target.username,
+            'password': 'EventKit#2026!',
+        })
+        self.assertRedirects(approved_login, reverse('society_dashboard'))
+
+    def test_admin_rejects_pending_registration_and_keeps_account_inactive(self):
+        self.client.post(reverse('signup'), {
+            'username': 'reject_me',
+            'first_name': 'Reject',
+            'last_name': 'Me',
+            'email': 'reject@example.edu',
+            'department': '',
+            'phone': '',
+            'password1': 'EventKit#2026!',
+            'password2': 'EventKit#2026!',
+        })
+        target = User.objects.get(username='reject_me')
+        admin = self.create_role_user('reject_admin', role=GROUP_ADMIN)
+        self.client.force_login(admin)
+
+        response = self.client.post(
+            reverse('reject_registration', args=[target.pk]),
+        )
+
+        self.assertRedirects(response, reverse('pending_registrations'))
+        target.refresh_from_db()
+        self.assertFalse(target.is_active)
+        self.assertEqual(target.profile.registration_status, 'REJECTED')
+        self.assertIsNone(get_user_role(target))
+        self.client.logout()
+        rejected_login = self.client.post(reverse('login'), {
+            'username': target.username,
+            'password': 'EventKit#2026!',
+        })
+        self.assertEqual(rejected_login.status_code, 200)
+        self.assertContains(rejected_login, 'awaiting approval or inactive')
 
     def test_login_redirects_each_role_to_correct_dashboard(self):
         cases = [
@@ -160,6 +271,42 @@ class AuthenticationTests(AccountsTestBase):
         # Session must now be cleared.
         dashboard_response = self.client.get(reverse('dashboard'))
         self.assertEqual(dashboard_response.status_code, 302)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_password_reset_email_link_changes_password(self):
+        user = self.create_role_user(
+            'reset_email_user',
+            role=GROUP_COORDINATOR,
+            email='reset@example.edu',
+        )
+
+        response = self.client.post(
+            reverse('password_reset'),
+            {'email': user.email},
+        )
+
+        self.assertRedirects(response, reverse('password_reset_done'))
+        self.assertEqual(len(mail.outbox), 1)
+        reset_match = re.search(
+            r'http://testserver(?P<path>/accounts/reset/[^\s]+)',
+            mail.outbox[0].body,
+        )
+        self.assertIsNotNone(reset_match)
+        reset_path = reset_match.group('path')
+        confirmation_response = self.client.get(reset_path)
+        self.assertEqual(confirmation_response.status_code, 302)
+        set_password_path = confirmation_response.url
+        self.assertTrue(set_password_path.endswith('/set-password/'))
+        self.assertEqual(self.client.get(set_password_path).status_code, 200)
+
+        response = self.client.post(set_password_path, {
+            'new_password1': 'ResetPassword!2027',
+            'new_password2': 'ResetPassword!2027',
+        })
+
+        self.assertRedirects(response, reverse('password_reset_complete'))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password('ResetPassword!2027'))
 
 
 class RoleAccessControlTests(AccountsTestBase):
@@ -244,6 +391,31 @@ class AdminAccountManagementTests(AccountsTestBase):
         self.assertEqual(UserProfile.objects.filter(user=created).count(), 1)
         self.assertEqual(created.profile.department, 'Logistics')
 
+    def test_admin_can_create_another_admin_account_from_the_website(self):
+        response = self.client.post(
+            reverse('user_create'),
+            {
+                'username': 'additional_admin',
+                'first_name': 'Additional',
+                'last_name': 'Admin',
+                'email': 'additional.admin@example.edu',
+                'role': GROUP_ADMIN,
+                'password1': 'BlueSky!9081Ridge',
+                'password2': 'BlueSky!9081Ridge',
+            },
+        )
+
+        self.assertRedirects(response, reverse('user_list'))
+        created = User.objects.get(username='additional_admin')
+        self.assertTrue(created.check_password('BlueSky!9081Ridge'))
+        self.assertFalse(created.is_staff)
+        self.assertFalse(created.is_superuser)
+        self.assertEqual(get_user_role(created), GROUP_ADMIN)
+
+        self.client.force_login(created)
+        self.assertEqual(self.client.get(reverse('admin_dashboard')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('user_list')).status_code, 200)
+
     def test_admin_cannot_create_user_with_weak_password(self):
         response = self.client.post(
             reverse('user_create'),
@@ -325,6 +497,20 @@ class AdminAccountManagementTests(AccountsTestBase):
         self.assertEqual(self.client.post(reverse('user_toggle_active', args=[target.pk])).status_code, 403)
         self.assertEqual(self.client.post(reverse('user_edit', args=[target.pk]), {}).status_code, 403)
         self.assertEqual(self.client.post(reverse('user_password_reset', args=[target.pk]), {}).status_code, 403)
+        self.assertEqual(
+            self.client.post(
+                reverse('user_create'),
+                {
+                    'username': 'unauthorized_admin',
+                    'email': 'unauthorized@example.edu',
+                    'role': GROUP_ADMIN,
+                    'password1': 'Unauthorized#2027!',
+                    'password2': 'Unauthorized#2027!',
+                },
+            ).status_code,
+            403,
+        )
+        self.assertFalse(User.objects.filter(username='unauthorized_admin').exists())
 
 
 class SocietyAccessHelperTests(AccountsTestBase):
@@ -349,3 +535,211 @@ class SocietyAccessHelperTests(AccountsTestBase):
         coord_u.profile.save(update_fields=['society'])
         self.assertTrue(has_society_access(coord_u, society_a))
         self.assertFalse(has_society_access(coord_u, society_b))
+
+
+class CreateInitialAdminCommandTests(TestCase):
+    bootstrap_variables = (
+        'BOOTSTRAP_ADMIN_USERNAME',
+        'BOOTSTRAP_ADMIN_EMAIL',
+        'BOOTSTRAP_ADMIN_PASSWORD',
+    )
+
+    def set_bootstrap_environment(self, **values):
+        original = {
+            name: os.environ.get(name)
+            for name in self.bootstrap_variables
+        }
+
+        def restore_environment():
+            for name, value in original.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+
+        self.addCleanup(restore_environment)
+        for name in self.bootstrap_variables:
+            os.environ.pop(name, None)
+        os.environ.update(values)
+
+    def run_bootstrap_command(self):
+        output = StringIO()
+        call_command('create_initial_admin', stdout=output)
+        return output.getvalue()
+
+    def test_absent_variables_skip_without_database_access(self):
+        self.set_bootstrap_environment()
+
+        with (
+            patch(
+                'accounts.management.commands.create_initial_admin.get_user_model'
+            ) as get_user_model_mock,
+            patch(
+                'django.db.backends.base.base.BaseDatabaseWrapper.ensure_connection',
+                side_effect=AssertionError('Unexpected database access'),
+            ),
+        ):
+            output = self.run_bootstrap_command()
+
+        self.assertIn('skipped', output.lower())
+        get_user_model_mock.assert_not_called()
+
+    def test_partial_variables_raise_command_error_without_database_access(self):
+        self.set_bootstrap_environment(BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin')
+
+        with (
+            patch(
+                'accounts.management.commands.create_initial_admin.get_user_model'
+            ) as get_user_model_mock,
+            patch(
+                'django.db.backends.base.base.BaseDatabaseWrapper.ensure_connection',
+                side_effect=AssertionError('Unexpected database access'),
+            ),
+        ):
+            with self.assertRaisesMessage(CommandError, 'All three'):
+                self.run_bootstrap_command()
+
+        get_user_model_mock.assert_not_called()
+
+    @override_settings(DEBUG=False)
+    def test_valid_credentials_create_superuser_with_hashed_password(self):
+        password = 'BlueSky!9081Ridge'
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='bootstrap@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD=password,
+        )
+
+        with patch(
+            'django.db.backends.sqlite3.base.DatabaseWrapper.vendor',
+            'postgresql',
+        ):
+            output = self.run_bootstrap_command()
+
+        admin = User.objects.get(username='bootstrap_admin')
+        self.assertTrue(admin.is_superuser)
+        self.assertTrue(admin.is_staff)
+        self.assertTrue(admin.check_password(password))
+        self.assertNotEqual(admin.password, password)
+        self.assertIn('created', output.lower())
+
+    @override_settings(DEBUG=False)
+    def test_weak_password_is_rejected_without_creating_user(self):
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='bootstrap@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD='short',
+        )
+
+        with patch(
+            'django.db.backends.sqlite3.base.DatabaseWrapper.vendor',
+            'postgresql',
+        ):
+            with self.assertRaisesMessage(CommandError, 'password policy'):
+                self.run_bootstrap_command()
+
+        self.assertFalse(User.objects.filter(username='bootstrap_admin').exists())
+
+    @override_settings(DEBUG=False)
+    def test_whitespace_only_password_is_rejected(self):
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='bootstrap@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD='        ',
+        )
+
+        with patch(
+            'django.db.backends.sqlite3.base.DatabaseWrapper.vendor',
+            'postgresql',
+        ):
+            with self.assertRaisesMessage(CommandError, 'All three'):
+                self.run_bootstrap_command()
+
+        self.assertFalse(User.objects.filter(username='bootstrap_admin').exists())
+
+    @override_settings(DEBUG=False)
+    def test_existing_superuser_is_unchanged_on_rerun(self):
+        existing_admin = User.objects.create_superuser(
+            username='bootstrap_admin',
+            email='original@example.edu',
+            password='ExistingAdmin#2027',
+        )
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='changed@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD='DifferentPassword#2028',
+        )
+
+        with patch(
+            'django.db.backends.sqlite3.base.DatabaseWrapper.vendor',
+            'postgresql',
+        ):
+            output = self.run_bootstrap_command()
+
+        existing_admin.refresh_from_db()
+        self.assertEqual(existing_admin.email, 'original@example.edu')
+        self.assertTrue(existing_admin.check_password('ExistingAdmin#2027'))
+        self.assertFalse(existing_admin.check_password('DifferentPassword#2028'))
+        self.assertIn('No changes made', output)
+
+    @override_settings(DEBUG=False)
+    def test_existing_non_superuser_username_raises_command_error(self):
+        existing_user = User.objects.create_user(
+            username='bootstrap_admin',
+            email='member@example.edu',
+            password='ExistingMember#2027',
+        )
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='bootstrap@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD='BlueSky!9081Ridge',
+        )
+
+        with patch(
+            'django.db.backends.sqlite3.base.DatabaseWrapper.vendor',
+            'postgresql',
+        ):
+            with self.assertRaisesMessage(CommandError, 'non-superuser'):
+                self.run_bootstrap_command()
+
+        existing_user.refresh_from_db()
+        self.assertFalse(existing_user.is_superuser)
+        self.assertTrue(existing_user.check_password('ExistingMember#2027'))
+
+    def test_debug_true_refuses_creation_before_database_access(self):
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='bootstrap@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD='BlueSky!9081Ridge',
+        )
+
+        with (
+            override_settings(DEBUG=True),
+            patch(
+                'django.db.backends.sqlite3.base.DatabaseWrapper.vendor',
+                'postgresql',
+            ),
+            patch(
+                'accounts.management.commands.create_initial_admin.get_user_model'
+            ) as get_user_model_mock,
+        ):
+            with self.assertRaisesMessage(CommandError, 'DEBUG=False'):
+                self.run_bootstrap_command()
+
+        get_user_model_mock.assert_not_called()
+
+    @override_settings(DEBUG=False)
+    def test_sqlite_refuses_creation_before_database_access(self):
+        self.set_bootstrap_environment(
+            BOOTSTRAP_ADMIN_USERNAME='bootstrap_admin',
+            BOOTSTRAP_ADMIN_EMAIL='bootstrap@example.edu',
+            BOOTSTRAP_ADMIN_PASSWORD='BlueSky!9081Ridge',
+        )
+
+        with patch(
+            'accounts.management.commands.create_initial_admin.get_user_model'
+        ) as get_user_model_mock:
+            with self.assertRaisesMessage(CommandError, 'only allowed on PostgreSQL'):
+                self.run_bootstrap_command()
+
+        get_user_model_mock.assert_not_called()

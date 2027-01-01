@@ -619,6 +619,54 @@ class BorrowingIssueReturnTests(BorrowingTestBase):
         self.assertEqual(second_item.issued_quantity, 2)
         self.assertEqual(request.equipment_issues.count(), 2)
 
+    def test_return_does_not_complete_until_all_approved_items_are_issued_and_returned(self):
+        request = self.create_request(
+            status=BorrowingRequest.STATUS_APPROVED,
+            quantity=1,
+        )
+        first_item = request.items.first()
+        second_item = BorrowingRequestItem.objects.create(
+            request=request,
+            equipment=self.equipment_b,
+            quantity=2,
+            approved_quantity=2,
+        )
+        self.client.force_login(self.incharge)
+
+        self.client.post(
+            reverse('borrowing_request_issue', args=[request.pk]),
+            {f'issue_quantity_{first_item.pk}': '1'},
+        )
+        first_issue = request.equipment_issues.get(request_item=first_item)
+        self.client.post(
+            reverse('borrowing_request_return', args=[request.pk]),
+            {
+                'issue_id': first_issue.pk,
+                'return_quantity': '1',
+                'return_condition': EquipmentReturn.CONDITION_GOOD,
+            },
+        )
+
+        request.refresh_from_db()
+        self.assertEqual(request.status, BorrowingRequest.STATUS_PARTIALLY_RETURNED)
+
+        self.client.post(
+            reverse('borrowing_request_issue', args=[request.pk]),
+            {f'issue_quantity_{second_item.pk}': '2'},
+        )
+        second_issue = request.equipment_issues.get(request_item=second_item)
+        self.client.post(
+            reverse('borrowing_request_return', args=[request.pk]),
+            {
+                'issue_id': second_issue.pk,
+                'return_quantity': '2',
+                'return_condition': EquipmentReturn.CONDITION_GOOD,
+            },
+        )
+
+        request.refresh_from_db()
+        self.assertEqual(request.status, BorrowingRequest.STATUS_COMPLETED)
+
     def test_damage_return_moves_quantity_to_maintenance(self):
         start = timezone.localdate()
         request = self.create_request(

@@ -199,7 +199,10 @@ def user_create_view(request):
         {
             'form': form,
             'page_heading': 'Create User Account',
-            'page_subtext': 'Accounts are created by Admin only (no public registration).',
+            'page_subtext': (
+                'Admins can create accounts directly. Public coordinator '
+                'registrations require Admin approval.'
+            ),
             'submit_label': 'Create Account',
             'is_edit': False,
         },

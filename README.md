@@ -92,6 +92,12 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
+Create the initial Admin once with `createsuperuser` for a new database. After
+signing in, an authorized Admin can create additional Admin, In-charge, and
+Coordinator accounts from **User Accounts → Create User**; those accounts do not
+need public Coordinator approval. Public signups remain Coordinator-only and
+inactive until an Admin assigns a society and approves them.
+
 ## Render test deployment
 
 The root `render.yaml` defines a free Render web service and a free PostgreSQL
@@ -111,19 +117,43 @@ its host and HTTPS origin from Render's runtime hostname. No commit, push, or Re
 deployment is performed by this setup.
 
 Free Render services do not provide a service Shell. To create the first Admin
-without changing local SQLite, run `createsuperuser` from your local project while
-pointing `DATABASE_URL` at the Render PostgreSQL **external** connection URL:
+without changing local SQLite, run the bootstrap command once from a local
+PowerShell terminal after the Render deployment has created the PostgreSQL schema.
+Use the Render PostgreSQL **external** connection URL. The command refuses to run
+with `DEBUG=True` or a non-PostgreSQL database, and validates a new password using
+Django's configured password validators:
 
 ```powershell
-$env:DEBUG = "False"
-$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(64))"
-$env:DATABASE_URL = Read-Host "Render external database URL"
-python manage.py createsuperuser
-Remove-Item Env:DEBUG, Env:SECRET_KEY, Env:DATABASE_URL
+$python = ".\.venv\Scripts\python.exe"
+$secureDatabaseUrl = Read-Host "Render external database URL" -AsSecureString
+$secureBootstrapPassword = Read-Host "Initial Admin password" -AsSecureString
+try {
+    $env:DEBUG = "False"
+    $env:SECRET_KEY = & $python -c "import secrets; print(secrets.token_urlsafe(64))"
+    $env:DATABASE_URL = [System.Net.NetworkCredential]::new("", $secureDatabaseUrl).Password
+    $env:BOOTSTRAP_ADMIN_USERNAME = Read-Host "Initial Admin username"
+    $env:BOOTSTRAP_ADMIN_EMAIL = Read-Host "Initial Admin email"
+    $env:BOOTSTRAP_ADMIN_PASSWORD = [System.Net.NetworkCredential]::new("", $secureBootstrapPassword).Password
+    & $python manage.py create_initial_admin
+    if ($LASTEXITCODE -ne 0) {
+        throw "Initial Admin bootstrap failed; review the error above."
+    }
+}
+finally {
+    Remove-Item Env:DEBUG, Env:SECRET_KEY, Env:DATABASE_URL, `
+        Env:BOOTSTRAP_ADMIN_USERNAME, Env:BOOTSTRAP_ADMIN_EMAIL, `
+        Env:BOOTSTRAP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+    $secureDatabaseUrl.Dispose()
+    $secureBootstrapPassword.Dispose()
+}
 ```
 
-This writes the new superuser to Render PostgreSQL only. Keep the external URL
-private and clear the environment variables afterward.
+The database URL and initial password are entered as secure prompts, not typed in
+the command history. The temporary environment variables are removed in `finally`,
+including if the command fails. Run this from the project root with the virtual
+environment available, keep the external URL private, and do not share terminal
+output containing operational details. The command writes only to the configured
+Render PostgreSQL database; it never imports or modifies local SQLite data.
 
 `.env.example` lists configuration names and placeholders; Django does not load that
 file automatically. Set environment variables in your shell or hosting dashboard.

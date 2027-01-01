@@ -540,15 +540,18 @@ def return_request_view(request, request_id):
                 )
                 equipment.save(update_fields=['maintenance_quantity', 'updated_at'])
 
-            all_items_returned = all(
-                request_item.issued_quantity == request_item.returned_quantity
-                for request_item in BorrowingRequestItem.objects.filter(
-                    request=borrowing_request
-                )
+            request_items = list(
+                BorrowingRequestItem.objects.filter(request=borrowing_request)
+            )
+            all_items_issued_and_returned = all(
+                request_item.approved_quantity is not None
+                and request_item.issued_quantity >= request_item.approved_quantity
+                and request_item.issued_quantity == request_item.returned_quantity
+                for request_item in request_items
             )
             borrowing_request.status = (
                 BorrowingRequest.STATUS_COMPLETED
-                if all_items_returned
+                if all_items_issued_and_returned
                 else BorrowingRequest.STATUS_PARTIALLY_RETURNED
             )
             borrowing_request.save(update_fields=['status', 'updated_at'])
