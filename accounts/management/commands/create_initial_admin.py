@@ -65,7 +65,8 @@ class Command(BaseCommand):
             )
         except ValidationError as exc:
             raise CommandError(
-                "The bootstrap password does not meet the configured password policy."
+                "Bootstrap password policy validation failed: "
+                + " ".join(exc.messages)
             ) from exc
 
         User.objects.create_superuser(
